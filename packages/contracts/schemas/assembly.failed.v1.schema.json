@@ -1,0 +1,109 @@
+{
+  "$id": "https://oryn.dev/schemas/v1/assembly.failed.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "attempt": {
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "code": {
+      "enum": [
+        "INVALID_MESSAGE",
+        "INVALID_SOURCE",
+        "INVALID_STATE",
+        "UNSUPPORTED_INPUT",
+        "CLAIM_GROUNDING_FAILED",
+        "PROVIDER_AUTH_FAILED",
+        "PROVIDER_RATE_LIMITED",
+        "PROVIDER_TIMEOUT",
+        "PROVIDER_POLICY_REJECTED",
+        "PROVIDER_EXHAUSTED",
+        "BUDGET_EXCEEDED",
+        "DEADLINE_EXCEEDED",
+        "ARTIFACT_NOT_FOUND",
+        "ARTIFACT_HASH_MISMATCH",
+        "MEDIA_VALIDATION_FAILED",
+        "SIGNATURE_FAILED",
+        "UNKNOWN_SIGNING_KEY",
+        "PUBLICATION_FAILED",
+        "RETENTION_CHECK_FAILED",
+        "NOTIFICATION_FAILED",
+        "INTERNAL_ERROR"
+      ],
+      "title": "Code",
+      "type": "string"
+    },
+    "idempotency_key": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "input_set_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Input Set Hash",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Occurred At",
+      "type": "string"
+    },
+    "provider": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Provider"
+    },
+    "retryable": {
+      "title": "Retryable",
+      "type": "boolean"
+    },
+    "run_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "safe_message": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Safe Message",
+      "type": "string"
+    },
+    "stage": {
+      "minLength": 1,
+      "title": "Stage",
+      "type": "string"
+    },
+    "step_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Step Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "step_id",
+    "stage",
+    "code",
+    "retryable",
+    "attempt",
+    "safe_message",
+    "occurred_at",
+    "idempotency_key",
+    "input_set_hash"
+  ],
+  "title": "AssemblyFailedData",
+  "type": "object"
+}

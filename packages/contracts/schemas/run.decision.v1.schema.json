@@ -1,0 +1,61 @@
+{
+  "$id": "https://oryn.dev/schemas/v1/run.decision.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "candidate_payload_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Candidate Payload Sha256",
+      "type": "string"
+    },
+    "decided_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Decided At",
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "approved",
+        "rejected"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "maxLength": 1000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "reviewer_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Reviewer Id",
+      "type": "string"
+    },
+    "run_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Run Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "decision",
+    "reviewer_id",
+    "candidate_payload_sha256",
+    "decided_at"
+  ],
+  "title": "RunDecisionData",
+  "type": "object"
+}

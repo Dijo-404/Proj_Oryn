@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "oryn-workflow"
+version = "0.1.0"
+description = "Oryn run-state and orchestration service"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+  "alembic==1.17.2",
+  "asyncpg==0.31.0",
+  "fastapi==0.128.0",
+  "oryn-contracts==0.1.0",
+  "oryn-platform==0.1.0",
+  "pydantic-settings==2.12.0",
+  "sqlalchemy[asyncio]==2.0.45",
+  "uvicorn[standard]==0.40.0",
+]
+
+[dependency-groups]
+dev = [
+  "aiosqlite==0.22.1",
+  "build==1.3.0",
+  "httpx==0.28.1",
+  "mypy==1.19.1",
+  "pytest==9.0.2",
+  "pytest-asyncio==1.3.0",
+  "ruff==0.14.10",
+]
+
+[tool.uv.sources]
+oryn-contracts = { path = "../../packages/contracts", editable = true }
+oryn-platform = { path = "../../packages/platform_py", editable = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oryn_workflow"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+asyncio_mode = "auto"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["oryn_workflow"]
