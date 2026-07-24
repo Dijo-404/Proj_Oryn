@@ -6,7 +6,15 @@
 
 **Feature branch:** `feat/plan-1-control-plane`
 
-**Base integration SHA:** `WRITE_SHA_HERE_BEFORE_STARTING`
+**Base integration SHA:** `feda24e4ece8f76d862c34769bff248f52047dff`
+
+**Implementation record (2026-07-24):** The repository had no integration or
+foundation branch and the requested delivery target was one new branch.
+Foundation and feature work were therefore bootstrapped together on
+`feat/plan-1-control-plane`. The separate foundation PR, merge, and Plan 2/3
+reviewer confirmations in F-06 remain integration-governance steps. Code,
+validation evidence, and the immutable implementation SHA are recorded in
+[`docs/handoffs/plan-1.md`](../docs/handoffs/plan-1.md).
 
 **Estimated effort:** 12–15 focused developer-days
 
