@@ -1,0 +1,98 @@
+# Plan 2 Docker Compose Fragment
+# Include this fragment into your root compose.yaml:
+#   include:
+#     - infra/compose/fragments/plan-2.yaml
+#
+# Processes:
+#   generation-script         — script generation worker
+#   generation-image          — image generation worker
+#   generation-voice          — voice generation worker
+#   generation-score          — score generation worker
+#   generation-video          — video worker (0 replicas; disabled in MVP per ADR-005)
+#   generation-outbox-relay   — outbox relay for generation service
+#   assembly                  — assembly worker
+#   assembly-outbox-relay     — outbox relay for assembly service
+
+x-generation-common: &generation-common
+  image: oryn-generation:latest
+  build:
+    context: ../..
+    dockerfile: services/generation/Dockerfile
+  restart: unless-stopped
+  env_file:
+    - ../../infra/env/plan-2.env
+  depends_on:
+    - rabbitmq
+    - postgres
+
+services:
+  generation-script:
+    <<: *generation-common
+    command: ["--queue", "script"]
+    deploy:
+      replicas: 1
+
+  generation-image:
+    <<: *generation-common
+    command: ["--queue", "image"]
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 2G
+
+  generation-voice:
+    <<: *generation-common
+    command: ["--queue", "voice"]
+    deploy:
+      replicas: 1
+
+  generation-score:
+    <<: *generation-common
+    command: ["--queue", "score"]
+    deploy:
+      replicas: 1
+
+  generation-video:
+    <<: *generation-common
+    command: ["--queue", "video"]
+    deploy:
+      replicas: 0  # Disabled in MVP (ADR-005 — deterministic FFmpeg path)
+
+  generation-outbox-relay:
+    <<: *generation-common
+    command: ["--queue", "outbox-relay"]
+    deploy:
+      replicas: 1
+
+  assembly:
+    image: oryn-assembly:latest
+    build:
+      context: ../..
+      dockerfile: services/assembly/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ../../infra/env/plan-2.env
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          memory: 2G
+    depends_on:
+      - rabbitmq
+      - postgres
+    volumes:
+      - assembly-tmp:/tmp/oryn
+
+  assembly-outbox-relay:
+    image: oryn-assembly:latest
+    restart: unless-stopped
+    env_file:
+      - ../../infra/env/plan-2.env
+    command: ["python", "-m", "oryn_assembly.outbox_relay"]
+    depends_on:
+      - rabbitmq
+      - postgres
+
+volumes:
+  assembly-tmp:

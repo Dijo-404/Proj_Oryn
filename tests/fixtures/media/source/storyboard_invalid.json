@@ -1,0 +1,28 @@
+{
+  "title": "v2.0.0",
+  "summary": "Version 2.0 brings performance improvements and bug fixes.",
+  "scenes": [
+    {
+      "scene_id": "scene-001",
+      "duration_seconds": 30,
+      "narration": "Welcome to v2.0.0. This release adds performance ",
+      "visual_prompt": "A modern dashboard showing improved performance metrics.",
+      "claims": [
+        {
+          "claim": "This release adds performance ",
+          "source_path": "release.body",
+          "source_quote_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "source_start": 0,
+          "source_end": 30
+        }
+      ]
+    },
+    {
+      "scene_id": "scene-002",
+      "duration_seconds": 15,
+      "narration": "Thank you for upgrading.",
+      "visual_prompt": "A clean outro screen with a software logo.",
+      "claims": []
+    }
+  ]
+}

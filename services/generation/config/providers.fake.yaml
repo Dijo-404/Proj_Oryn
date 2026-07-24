@@ -1,0 +1,47 @@
+# providers.fake.yaml
+# Deterministic fake provider chain for all modalities.
+# Use in local development, CI, and tests.
+# No API credentials required.
+
+version: "fake-v1"
+
+chains:
+  script:
+    - provider: fake
+      model: fake-script-v1
+      modality: script
+      timeout_seconds: 10
+      max_retries: 0
+      optional: false
+
+  image:
+    - provider: fake
+      model: fake-image-v1
+      modality: image
+      timeout_seconds: 10
+      max_retries: 0
+      optional: false
+
+  voice:
+    - provider: fake
+      model: fake-voice-v1
+      modality: voice
+      timeout_seconds: 10
+      max_retries: 0
+      optional: false
+
+  score:
+    - provider: fake
+      model: fake-score-v1
+      modality: score
+      timeout_seconds: 10
+      max_retries: 0
+      optional: false
+
+  video:
+    - provider: fake
+      model: fake-video-v1
+      modality: video
+      timeout_seconds: 10
+      max_retries: 0
+      optional: false

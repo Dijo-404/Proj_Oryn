@@ -1,0 +1,77 @@
+# providers.demo.yaml
+# Live provider chain for demo/production use.
+# IMPORTANT: Model IDs and package versions must be recorded in docs/handoffs/plan-2.md
+# after day-zero compatibility test. Leave blank until verified.
+#
+# Fallback order: primary provider first, optional fallbacks below.
+
+version: "demo-v1"
+
+chains:
+  script:
+    # TODO: Populate after day-zero Genblaze compat test.
+    # Record exact package version, import paths, and API methods in handoff.
+    - provider: gmicloud
+      model: FILL_IN_AFTER_COMPAT_TEST
+      modality: script
+      timeout_seconds: 60
+      max_retries: 1
+      optional: false
+    - provider: fake
+      model: fake-script-v1
+      modality: script
+      timeout_seconds: 10
+      max_retries: 0
+      optional: true  # fallback only
+
+  image:
+    - provider: stability
+      model: FILL_IN_AFTER_COMPAT_TEST
+      modality: image
+      timeout_seconds: 120
+      max_retries: 1
+      optional: false
+    - provider: fake
+      model: fake-image-v1
+      modality: image
+      timeout_seconds: 10
+      max_retries: 0
+      optional: true
+
+  voice:
+    - provider: elevenlabs
+      model: FILL_IN_AFTER_COMPAT_TEST
+      modality: voice
+      timeout_seconds: 60
+      max_retries: 1
+      optional: false
+    - provider: lmnt
+      model: FILL_IN_AFTER_COMPAT_TEST
+      modality: voice
+      timeout_seconds: 60
+      max_retries: 0
+      optional: true
+    - provider: fake
+      model: fake-voice-v1
+      modality: voice
+      timeout_seconds: 10
+      max_retries: 0
+      optional: true
+
+  score:
+    - provider: fake
+      model: fake-score-v1
+      modality: score
+      timeout_seconds: 10
+      max_retries: 0
+      optional: false
+
+  video:
+    # Video is disabled in MVP (ADR-005). enabled: false in policy means
+    # the video queue has 0 replicas. This chain is a placeholder only.
+    - provider: runway
+      model: FILL_IN_AFTER_COMPAT_TEST
+      modality: video
+      timeout_seconds: 300
+      max_retries: 0
+      optional: false
