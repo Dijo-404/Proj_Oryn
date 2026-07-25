@@ -8,19 +8,14 @@ Tests:
 - Grounding failure emits correct failure code
 """
 
-import asyncio
 import hashlib
 import json
-import tempfile
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
-from oryn_generation.domain.failures import ErrorClass, ProviderError
-from oryn_generation.providers.fake import FakeAdapter
-from oryn_generation.storage import FilesystemStorage
 from oryn_generation.workers.script import ScriptWorker
 
 
@@ -29,8 +24,11 @@ def _future_deadline() -> str:
     return dt.isoformat().replace("+00:00", "Z")
 
 
-def _make_envelope(run_id: str, step_id: str, source_body: str = "This release adds performance improvements.") -> dict:
+def _make_envelope(
+    run_id: str, step_id: str, source_body: str = "This release adds performance improvements."
+) -> dict:
     import unicodedata
+
     norm = unicodedata.normalize("NFC", source_body)
     ik = f"run:{run_id}:{step_id}:fake-v1"
     input_hash = hashlib.sha256(norm.encode()).hexdigest()
@@ -57,6 +55,7 @@ def _make_envelope(run_id: str, step_id: str, source_body: str = "This release a
 
 class FakeSettings:
     """Minimal settings for testing without environment variables."""
+
     oryn_provider_policy_path = Path("config/providers.fake.yaml")
     oryn_storage_backend = "filesystem"
     oryn_max_draft_bytes = 500 * 1024 * 1024
@@ -115,11 +114,16 @@ class TestScriptWorker:
 
     @pytest.mark.asyncio
     async def test_past_deadline_fails_immediately(self, script_worker):
-        past = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat().replace("+00:00", "Z")
+        past = (
+            (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat().replace("+00:00", "Z")
+        )
         envelope = {
             "data": {
-                "run_id": "r1", "step_id": "s1", "modality": "script",
-                "idempotency_key": "k1", "input_hash": "a" * 64,
+                "run_id": "r1",
+                "step_id": "s1",
+                "modality": "script",
+                "idempotency_key": "k1",
+                "input_hash": "a" * 64,
                 "source_snapshot": {"body": "x", "title": "x"},
                 "policy_version": "v1",
                 "deadline_at": past,

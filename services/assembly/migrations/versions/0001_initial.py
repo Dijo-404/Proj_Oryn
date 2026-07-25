@@ -10,8 +10,6 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("CREATE SCHEMA IF NOT EXISTS oryn_assembly")
-
     op.create_table(
         "assembly_attempts",
         sa.Column("id", sa.String(36), primary_key=True),
@@ -32,7 +30,9 @@ def upgrade():
         sa.UniqueConstraint("idempotency_key", name="uq_asm_attempt_idempotency_key"),
         schema="oryn_assembly",
     )
-    op.create_index("ix_asm_attempt_run_id", "assembly_attempts", ["run_id"], schema="oryn_assembly")
+    op.create_index(
+        "ix_asm_attempt_run_id", "assembly_attempts", ["run_id"], schema="oryn_assembly"
+    )
 
     op.create_table(
         "media_validations",
@@ -77,4 +77,3 @@ def downgrade():
     op.drop_table("inbox_messages", schema="oryn_assembly")
     op.drop_table("media_validations", schema="oryn_assembly")
     op.drop_table("assembly_attempts", schema="oryn_assembly")
-    op.execute("DROP SCHEMA IF EXISTS oryn_assembly CASCADE")

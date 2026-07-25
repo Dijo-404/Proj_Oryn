@@ -23,9 +23,7 @@ def _strict() -> ConfigDict:
     return ConfigDict(extra="forbid", frozen=True)
 
 
-# ---------------------------------------------------------------------------
 # Shared enumerations
-# ---------------------------------------------------------------------------
 
 
 class ArtifactKind(str, Enum):
@@ -76,9 +74,7 @@ class FailureCode(str, Enum):
     INTERNAL_ERROR = "INTERNAL_ERROR"
 
 
-# ---------------------------------------------------------------------------
 # Value objects
-# ---------------------------------------------------------------------------
 
 
 class ArtifactRef(BaseModel):
@@ -144,9 +140,7 @@ class FailureData(BaseModel):
     occurred_at: str = Field(..., min_length=1)
 
 
-# ---------------------------------------------------------------------------
 # Message envelope
-# ---------------------------------------------------------------------------
 
 
 class MessageEnvelope(BaseModel):
@@ -168,9 +162,7 @@ class MessageEnvelope(BaseModel):
     data: dict[str, Any] = Field(default_factory=dict)
 
 
-# ---------------------------------------------------------------------------
 # Generation events — 5.2 / 5.3 / 5.4
-# ---------------------------------------------------------------------------
 
 
 class GenerationRequested(BaseModel):
@@ -224,9 +216,7 @@ class GenerationFailed(BaseModel):
     failure: FailureData
 
 
-# ---------------------------------------------------------------------------
 # Assembly events — 5.5 / 5.6 / 5.7
-# ---------------------------------------------------------------------------
 
 
 class OutputProfile(BaseModel):

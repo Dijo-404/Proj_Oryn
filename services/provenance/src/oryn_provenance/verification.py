@@ -30,7 +30,9 @@ class VerificationResult:
 
 
 def verify_manifest(
-    envelope: Mapping[str, Any], trusted_keys: Mapping[str, Ed25519PublicKey], storage: DraftStorage | None = None
+    envelope: Mapping[str, Any],
+    trusted_keys: Mapping[str, Ed25519PublicKey],
+    storage: DraftStorage | None = None,
 ) -> VerificationResult:
     try:
         payload, proof = envelope["payload"], envelope["proof"]
@@ -54,8 +56,13 @@ def verify_manifest(
             try:
                 actual = hashlib.sha256(storage.get(artifact["uri"])).hexdigest()
             except (KeyError, OSError):
-                return VerificationResult(VerificationStatus.ARTIFACT_UNAVAILABLE, {"artifact": artifact.get("uri", "unknown")})
+                return VerificationResult(
+                    VerificationStatus.ARTIFACT_UNAVAILABLE,
+                    {"artifact": artifact.get("uri", "unknown")},
+                )
             if actual != artifact.get("sha256"):
-                return VerificationResult(VerificationStatus.ARTIFACT_HASH_MISMATCH, {"artifact": artifact["uri"]})
+                return VerificationResult(
+                    VerificationStatus.ARTIFACT_HASH_MISMATCH, {"artifact": artifact["uri"]}
+                )
         checks["artifacts"] = "valid"
     return VerificationResult(VerificationStatus.VALID, checks)

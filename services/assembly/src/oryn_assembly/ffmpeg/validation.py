@@ -72,9 +72,7 @@ def validate_mp4(
 
     # Streams
     if len(probe.video_streams) != 1:
-        report.add_violation(
-            f"Expected exactly 1 video stream, found {len(probe.video_streams)}"
-        )
+        report.add_violation(f"Expected exactly 1 video stream, found {len(probe.video_streams)}")
     if len(probe.audio_streams) < 1:
         report.add_violation("No audio streams found")
 
@@ -123,9 +121,7 @@ def validate_mp4(
     file_size = path.stat().st_size
     report.file_size_bytes = file_size
     if file_size > max_file_bytes:
-        report.add_violation(
-            f"File size {file_size} bytes exceeds maximum {max_file_bytes}"
-        )
+        report.add_violation(f"File size {file_size} bytes exceeds maximum {max_file_bytes}")
 
     # Full decode check (only if no violations so far to avoid wasting time)
     if report.valid:

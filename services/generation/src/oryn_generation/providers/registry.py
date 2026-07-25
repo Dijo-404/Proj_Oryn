@@ -12,7 +12,9 @@ from oryn_generation.providers.base import ProviderAdapter
 from oryn_generation.providers.fake import FakeAdapter
 
 
-def build_chain(policy: ProviderPolicy, modality: str, settings) -> list[tuple[ProviderEntry, ProviderAdapter]]:
+def build_chain(
+    policy: ProviderPolicy, modality: str, settings
+) -> list[tuple[ProviderEntry, ProviderAdapter]]:
     """
     Build an ordered list of (entry, adapter) pairs for a given modality.
 
@@ -37,6 +39,7 @@ def _build_adapter(entry: ProviderEntry, settings) -> ProviderAdapter:
     elif provider in ("gmicloud", "elevenlabs", "lmnt", "stability", "runway", "luma"):
         # Genblaze and live adapters — stub until day-zero compat
         from oryn_generation.providers.genblaze import GenblazeAdapter
+
         return GenblazeAdapter(
             api_key=_get_api_key(provider, settings),
             modality=entry.modality,

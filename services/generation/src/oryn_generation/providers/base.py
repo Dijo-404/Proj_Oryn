@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import abc
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
@@ -18,8 +17,8 @@ class ProviderResult:
 
     provider: str
     model: str
-    data: bytes                              # Raw artifact bytes
-    media_type: str                          # e.g. "application/json", "image/png"
+    data: bytes  # Raw artifact bytes
+    media_type: str  # e.g. "application/json", "image/png"
     estimated_cost_microusd: int = 0
     actual_cost_microusd: int = 0
     latency_ms: int = 0

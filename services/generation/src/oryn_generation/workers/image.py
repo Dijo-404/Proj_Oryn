@@ -19,9 +19,6 @@ from typing import Any
 
 from oryn_generation.config import Settings
 from oryn_generation.domain.failures import (
-    BudgetExceededError,
-    DeadlineExceededError,
-    ErrorClass,
     ProviderError,
     SHOULD_FALLBACK,
     SHOULD_RETRY,
@@ -70,23 +67,24 @@ class ImageWorker:
         )
         remaining_budget = int(data.get("remaining_budget_microusd", 0))
 
-        # Extract visual_prompt from storyboard artifact
-        storyboard_ref = (data.get("input_artifacts") or [{}])[0] if data.get("input_artifacts") else {}
-        visual_prompt = "A modern software release visualization"  # fallback
+        storyboard_ref = (
+            (data.get("input_artifacts") or [{}])[0] if data.get("input_artifacts") else {}
+        )
+        visual_prompt = "A modern software release visualization"
 
         if storyboard_ref.get("uri"):
             try:
                 sb_data = self._storage.get_file(
-                    storyboard_ref["uri"].replace(f"file://", "")
+                    storyboard_ref["uri"].replace("file://", "")
                     if storyboard_ref["uri"].startswith("file://")
-                    else storyboard_ref["uri"].split("/", 3)[-1]  # strip b2://bucket/
+                    else storyboard_ref["uri"].split("/", 3)[-1]
                 )
                 sb_json = json.loads(sb_data.decode("utf-8"))
                 scenes = sb_json.get("scenes", [])
                 if scenes:
                     visual_prompt = scenes[0].get("visual_prompt", visual_prompt)
             except Exception:
-                pass  # use fallback
+                pass
 
         request = {
             "modality": "image",
@@ -95,25 +93,32 @@ class ImageWorker:
             "model": "",
         }
 
-        attempts, result = await _run_chain(
-            self._chain, request, deadline_at, remaining_budget
-        )
+        attempts, result = await _run_chain(self._chain, request, deadline_at, remaining_budget)
 
         if result is None:
             return _failure_response(
-                idempotency_key, input_hash, run_id, step_id,
-                "generation.image", len(attempts),
-                "PROVIDER_EXHAUSTED", "All configured image providers failed.",
+                idempotency_key,
+                input_hash,
+                run_id,
+                step_id,
+                "generation.image",
+                len(attempts),
+                "PROVIDER_EXHAUSTED",
+                "All configured image providers failed.",
             )
 
-        # Validate image
         try:
             ext, media_type = _validate_image(result.data, self._settings.oryn_max_draft_bytes)
-        except ValueError as exc:
+        except ValueError:
             return _failure_response(
-                idempotency_key, input_hash, run_id, step_id,
-                "generation.image", len(attempts),
-                "MEDIA_VALIDATION_FAILED", "Generated image failed validation.",
+                idempotency_key,
+                input_hash,
+                run_id,
+                step_id,
+                "generation.image",
+                len(attempts),
+                "MEDIA_VALIDATION_FAILED",
+                "Generated image failed validation.",
             )
 
         key = f"runs/{run_id}/image/hero.{ext}"
@@ -130,17 +135,26 @@ class ImageWorker:
         return {
             "type": "oryn.generation.image.completed.v1",
             "data": {
-                "run_id": run_id, "step_id": step_id, "modality": "image",
-                "idempotency_key": idempotency_key, "input_hash": input_hash,
+                "run_id": run_id,
+                "step_id": step_id,
+                "modality": "image",
+                "idempotency_key": idempotency_key,
+                "input_hash": input_hash,
                 "artifact": {
-                    "artifact_id": str(uuid.uuid4()), "kind": "hero_image",
-                    "uri": stored.uri, "sha256": stored.sha256,
-                    "media_type": media_type, "size_bytes": stored.size_bytes,
+                    "artifact_id": str(uuid.uuid4()),
+                    "kind": "hero_image",
+                    "uri": stored.uri,
+                    "sha256": stored.sha256,
+                    "media_type": media_type,
+                    "size_bytes": stored.size_bytes,
                 },
                 "genblaze_manifest": {
-                    "artifact_id": str(uuid.uuid4()), "kind": "genblaze_manifest",
-                    "uri": stored_manifest.uri, "sha256": stored_manifest.sha256,
-                    "media_type": "application/json", "size_bytes": stored_manifest.size_bytes,
+                    "artifact_id": str(uuid.uuid4()),
+                    "kind": "genblaze_manifest",
+                    "uri": stored_manifest.uri,
+                    "sha256": stored_manifest.sha256,
+                    "media_type": "application/json",
+                    "size_bytes": stored_manifest.size_bytes,
                 },
                 "provider_attempts": attempts,
                 "actual_cost_microusd": total_cost,
@@ -152,6 +166,7 @@ class ImageWorker:
 def _validate_image(data: bytes, max_bytes: int) -> tuple[str, str]:
     """Validate decoded image: dimensions, color mode, MIME, size. Returns (ext, media_type)."""
     from PIL import Image
+
     if len(data) > max_bytes:
         raise ValueError(f"Image size {len(data)} exceeds max {max_bytes}")
     img = Image.open(io.BytesIO(data))
@@ -161,7 +176,9 @@ def _validate_image(data: bytes, max_bytes: int) -> tuple[str, str]:
     if img.mode not in ALLOWED_MODES:
         img = img.convert("RGB")
     if img.width < MIN_WIDTH or img.height < MIN_HEIGHT:
-        raise ValueError(f"Image {img.width}x{img.height} is below required {MIN_WIDTH}x{MIN_HEIGHT}")
+        raise ValueError(
+            f"Image {img.width}x{img.height} is below required {MIN_WIDTH}x{MIN_HEIGHT}"
+        )
     ext = fmt.lower()
     media_type = ALLOWED_FORMATS[fmt]
     return ext, media_type
@@ -180,7 +197,9 @@ async def _run_chain(chain, request, deadline_at, remaining_budget):
 
         request["model"] = entry.model
         attempt_rec: dict[str, Any] = {
-            "sequence": seq, "provider": entry.provider, "model": entry.model,
+            "sequence": seq,
+            "provider": entry.provider,
+            "model": entry.model,
             "status": "started",
             "fallback_from": attempts[-1]["provider"] if attempts else None,
         }
@@ -225,11 +244,16 @@ def _failure_response(ik, ih, run_id, step_id, stage, attempt_count, code, msg):
     return {
         "type": f"oryn.generation.{stage.split('.')[-1]}.failed.v1",
         "data": {
-            "idempotency_key": ik, "input_hash": ih,
+            "idempotency_key": ik,
+            "input_hash": ih,
             "failure": {
-                "run_id": run_id, "step_id": step_id, "stage": stage,
-                "code": code, "retryable": code == "PROVIDER_EXHAUSTED",
-                "attempt": attempt_count, "safe_message": msg,
+                "run_id": run_id,
+                "step_id": step_id,
+                "stage": stage,
+                "code": code,
+                "retryable": code == "PROVIDER_EXHAUSTED",
+                "attempt": attempt_count,
+                "safe_message": msg,
                 "occurred_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             },
         },

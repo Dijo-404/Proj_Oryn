@@ -15,8 +15,6 @@ Presigned URLs and credentials MUST NOT appear in events.
 from __future__ import annotations
 
 import hashlib
-import io
-import shutil
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
@@ -34,8 +32,8 @@ class ObjectMeta:
 
 @dataclass(frozen=True)
 class StoredObject:
-    uri: str          # b2://<bucket>/<key> or file://<path>
-    sha256: str       # 64-char lowercase hex
+    uri: str  # b2://<bucket>/<key> or file://<path>
+    sha256: str  # 64-char lowercase hex
     size_bytes: int
     key: str
 
@@ -63,9 +61,7 @@ class StorageBackend(Protocol):
         ...
 
 
-# ---------------------------------------------------------------------------
 # Filesystem fake (for tests)
-# ---------------------------------------------------------------------------
 
 
 class FilesystemStorage:
@@ -116,9 +112,7 @@ class FilesystemStorage:
             p.unlink()
 
 
-# ---------------------------------------------------------------------------
 # B2/S3-compatible storage (production)
-# ---------------------------------------------------------------------------
 
 
 class B2Storage:
@@ -223,9 +217,7 @@ class B2Storage:
             pass  # tolerate not-found
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _compute_sha256(data: bytes) -> str:

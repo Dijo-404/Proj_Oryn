@@ -1,23 +1,6 @@
-"""
-Unit tests for claim grounding validation (P2-06).
-
-Tests:
-- Valid spans pass
-- Wrong offset fails
-- Wrong hash fails
-- Unsupported source_path fails
-- Empty span fails
-- Every narration-bearing scene must have at least one claim
-"""
-
 import hashlib
-import unicodedata
-
-import pytest
 
 from oryn_generation.domain.grounding import (
-    ALLOWED_SOURCE_PATHS,
-    GroundingResult,
     normalize_source,
     validate_grounding,
 )
@@ -31,6 +14,17 @@ def _make_span_hash(text: str, start: int, end: int) -> str:
 
 
 def _simple_storyboard(scenes: list[Scene]) -> Storyboard:
+    total_duration = sum(scene.duration_seconds for scene in scenes)
+    if total_duration < 30:
+        scenes = [
+            *scenes,
+            Scene(
+                scene_id="silent-outro",
+                duration_seconds=30 - total_duration,
+                narration="",
+                visual_prompt="Outro.",
+            ),
+        ]
     return Storyboard(title="v1.0", summary="Test", scenes=scenes)
 
 
@@ -48,7 +42,7 @@ class TestGrounding:
 
         scene = Scene(
             scene_id="s1",
-            duration_seconds=30,
+            duration_seconds=15,
             narration="Narration text.",
             visual_prompt="Prompt.",
             claims=[
@@ -68,14 +62,14 @@ class TestGrounding:
     def test_wrong_hash_fails(self):
         scene = Scene(
             scene_id="s1",
-            duration_seconds=30,
+            duration_seconds=15,
             narration="Some narration.",
             visual_prompt="Prompt.",
             claims=[
                 Claim(
                     claim="anything",
                     source_path="release.body",
-                    source_quote_sha256="a" * 64,  # wrong hash
+                    source_quote_sha256="a" * 64,
                     source_start=0,
                     source_end=4,
                 )
@@ -89,7 +83,7 @@ class TestGrounding:
     def test_out_of_range_offset_fails(self):
         scene = Scene(
             scene_id="s1",
-            duration_seconds=30,
+            duration_seconds=15,
             narration="Narration.",
             visual_prompt="Prompt.",
             claims=[
@@ -98,7 +92,7 @@ class TestGrounding:
                     source_path="release.body",
                     source_quote_sha256="a" * 64,
                     source_start=0,
-                    source_end=99999,  # beyond source length
+                    source_end=99999,
                 )
             ],
         )
@@ -110,13 +104,13 @@ class TestGrounding:
     def test_unsupported_source_path_fails(self):
         scene = Scene(
             scene_id="s1",
-            duration_seconds=30,
+            duration_seconds=15,
             narration="Narration.",
             visual_prompt="Prompt.",
             claims=[
                 Claim(
                     claim="x",
-                    source_path="release.assets",  # unsupported
+                    source_path="release.assets",
                     source_quote_sha256="a" * 64,
                     source_start=0,
                     source_end=1,
@@ -131,7 +125,7 @@ class TestGrounding:
     def test_narration_scene_without_claims_fails(self):
         scene = Scene(
             scene_id="s1",
-            duration_seconds=30,
+            duration_seconds=15,
             narration="This narration has no claims.",
             visual_prompt="Prompt.",
             claims=[],
@@ -142,11 +136,10 @@ class TestGrounding:
         assert "no claims" in result.error.lower()
 
     def test_non_narration_scene_no_claim_required(self):
-        # Empty narration = non-narration scene
         scene = Scene(
             scene_id="s1",
-            duration_seconds=30,
-            narration="   ",  # whitespace only — no narration
+            duration_seconds=15,
+            narration="   ",
             visual_prompt="Background animation.",
             claims=[],
         )
@@ -155,15 +148,14 @@ class TestGrounding:
         assert result.success
 
     def test_source_normalized_once(self):
-        """Normalization is applied once; offsets are into normalized text."""
-        raw = "caf\u00e9"  # café (precomposed)
+        raw = "caf\u00e9"
         norm = normalize_source(raw)
         span = norm[0:4]
         sha = hashlib.sha256(span.encode("utf-8")).hexdigest()
 
         scene = Scene(
             scene_id="s1",
-            duration_seconds=30,
+            duration_seconds=15,
             narration="Text.",
             visual_prompt="P.",
             claims=[

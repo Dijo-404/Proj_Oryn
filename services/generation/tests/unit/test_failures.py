@@ -2,8 +2,6 @@
 Unit tests for error classification and failure domain (P2-04).
 """
 
-import pytest
-
 from oryn_generation.domain.failures import (
     ErrorClass,
     SHOULD_FALLBACK,
@@ -35,7 +33,9 @@ class TestErrorClassification:
         assert classify_http_error(400, body="bad request") == ErrorClass.INVALID_INPUT
 
     def test_400_with_content_policy_signal(self):
-        assert classify_http_error(400, body="content policy violation") == ErrorClass.CONTENT_POLICY
+        assert (
+            classify_http_error(400, body="content policy violation") == ErrorClass.CONTENT_POLICY
+        )
 
 
 class TestRetryFallbackPolicy:

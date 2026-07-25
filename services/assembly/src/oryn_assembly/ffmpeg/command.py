@@ -19,8 +19,6 @@ Profile:
 
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,8 +28,6 @@ from oryn_assembly.ffmpeg.filters import (
     PROFILE_MAX_DURATION_MS,
     PROFILE_PIXEL_FORMAT,
     PROFILE_VIDEO_CODEC,
-    PROFILE_WIDTH,
-    PROFILE_HEIGHT,
     build_filter_graph,
 )
 
@@ -40,7 +36,7 @@ from oryn_assembly.ffmpeg.filters import (
 class FFmpegCommand:
     """A fully constructed FFmpeg invocation."""
 
-    args: list[str]        # Argument list (NOT a shell string)
+    args: list[str]  # Argument list (NOT a shell string)
     filter_graph: FilterGraph
     duration_seconds: float
 
@@ -71,16 +67,17 @@ def build_command(
     has_score = score_path is not None
     fgraph = build_filter_graph(duration_seconds, has_score=has_score)
 
-    # -----------------------------------------------------------------------
     # Build input list
-    # -----------------------------------------------------------------------
     inputs: list[str] = []
 
     # Input 0: hero image (loop for duration)
     inputs += [
-        "-loop", "1",
-        "-t", str(duration_seconds),
-        "-i", str(image_path),
+        "-loop",
+        "1",
+        "-t",
+        str(duration_seconds),
+        "-i",
+        str(image_path),
     ]
 
     # Input 1: narration audio
@@ -90,9 +87,7 @@ def build_command(
     if has_score:
         inputs += ["-i", str(score_path)]
 
-    # -----------------------------------------------------------------------
     # Build filter_complex
-    # -----------------------------------------------------------------------
     # Map the image input through the video filter chain
     video_complex = f"[0:v]{fgraph.video_filters}[vout]"
 
@@ -106,34 +101,50 @@ def build_command(
 
     filter_complex = f"{video_complex};{audio_complex}"
 
-    # -----------------------------------------------------------------------
     # Metadata (safe values only — no prompts, release body, or credentials)
-    # -----------------------------------------------------------------------
     metadata_args = [
-        "-metadata", f"run_id={run_id}",
-        "-metadata", f"commit_sha={commit_sha}",
-        "-metadata", f"manifest_version={manifest_version}",
-        "-metadata", f"filter_graph_sha256={fgraph.sha256}",
+        "-metadata",
+        f"run_id={run_id}",
+        "-metadata",
+        f"commit_sha={commit_sha}",
+        "-metadata",
+        f"manifest_version={manifest_version}",
+        "-metadata",
+        f"filter_graph_sha256={fgraph.sha256}",
     ]
 
-    # -----------------------------------------------------------------------
     # Output options
-    # -----------------------------------------------------------------------
     output_args = [
-        "-map", "[vout]",
-        "-map", "[aout]",
-        "-c:v", PROFILE_VIDEO_CODEC,
-        "-preset", "medium",
-        "-crf", "23",
-        "-pix_fmt", PROFILE_PIXEL_FORMAT,
-        "-c:a", PROFILE_AUDIO_CODEC,
-        "-b:a", "128k",
-        "-t", str(duration_seconds),
-        "-movflags", "+faststart",
+        "-map",
+        "[vout]",
+        "-map",
+        "[aout]",
+        "-c:v",
+        PROFILE_VIDEO_CODEC,
+        "-preset",
+        "medium",
+        "-crf",
+        "23",
+        "-pix_fmt",
+        PROFILE_PIXEL_FORMAT,
+        "-c:a",
+        PROFILE_AUDIO_CODEC,
+        "-b:a",
+        "128k",
+        "-t",
+        str(duration_seconds),
+        "-movflags",
+        "+faststart",
         "-y",  # overwrite output
         str(output_path),
     ]
 
-    args = [ffmpeg_bin, "-hide_banner"] + inputs + ["-filter_complex", filter_complex] + metadata_args + output_args
+    args = (
+        [ffmpeg_bin, "-hide_banner"]
+        + inputs
+        + ["-filter_complex", filter_complex]
+        + metadata_args
+        + output_args
+    )
 
     return FFmpegCommand(args=args, filter_graph=fgraph, duration_seconds=duration_seconds)

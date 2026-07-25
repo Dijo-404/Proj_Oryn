@@ -16,12 +16,15 @@ def verify_b2_signature(raw: bytes, header: str | None, secret: str) -> bool:
 def router(secret: str, enqueue: Callable[[dict], None], seen: set[str]) -> Any:
     # Keep signature verification importable in minimal/offline test environments.
     from fastapi import APIRouter, HTTPException, Request
+
     api = APIRouter()
 
     @api.post("/webhooks/b2", status_code=200)
     async def b2_webhook(request: Request) -> dict[str, bool]:
         raw = await request.body()
-        if len(raw) > 1_000_000 or not verify_b2_signature(raw, request.headers.get("X-Bz-Event-Notification-Signature"), secret):
+        if len(raw) > 1_000_000 or not verify_b2_signature(
+            raw, request.headers.get("X-Bz-Event-Notification-Signature"), secret
+        ):
             raise HTTPException(status_code=401, detail="invalid notification signature")
         try:
             payload = json.loads(raw)

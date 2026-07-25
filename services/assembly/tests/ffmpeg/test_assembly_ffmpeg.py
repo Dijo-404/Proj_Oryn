@@ -14,11 +14,9 @@ Run: pytest -m ffmpeg
 
 import hashlib
 import io
-import json
 import math
 import struct
 import subprocess
-import sys
 import wave
 from pathlib import Path
 
@@ -30,8 +28,7 @@ from oryn_assembly.ffmpeg.validation import validate_mp4
 from oryn_assembly.workspace import AssemblyWorkspace
 
 
-FIXTURE_DIR = Path(__file__).parent.parent.parent.parent / "tests" / "fixtures" / "media" / "source"
-ASSERTIONS_FILE = Path(__file__).parent.parent.parent.parent / "tests" / "fixtures" / "media" / "expected" / "ffprobe_assertions.json"
+FIXTURE_DIR = Path(__file__).resolve().parents[4] / "tests" / "fixtures" / "media" / "source"
 
 
 def _has_ffmpeg() -> bool:
@@ -67,9 +64,9 @@ def _get_hero_png(tmp_path: Path) -> Path:
     fixture = FIXTURE_DIR / "test_hero_1280x720.png"
     if fixture.exists():
         return fixture
-    # Generate inline if fixture not present
     try:
-        from PIL import Image, ImageDraw
+        from PIL import Image
+
         img = Image.new("RGB", (1280, 720), (30, 100, 200))
         p = tmp_path / "hero.png"
         img.save(str(p), "PNG")
@@ -154,7 +151,6 @@ def test_full_decode_succeeds(tmp_path):
 
 @pytest.mark.ffmpeg
 def test_workspace_cleaned_after_assembly(tmp_path):
-    hero = _get_hero_png(tmp_path)
     narr_data = _generate_wav(440, 3.0)
     narr_sha = hashlib.sha256(narr_data).hexdigest()
 

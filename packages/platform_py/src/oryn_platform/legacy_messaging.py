@@ -35,16 +35,14 @@ import aio_pika.abc
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# ---------------------------------------------------------------------------
 # Inbox / Outbox dataclasses (service-local DB row shapes)
-# ---------------------------------------------------------------------------
 
 
 @dataclass
 class InboxRecord:
     """Represents a row in service-local inbox_messages table."""
 
-    message_id: str          # envelope.id — must be unique; duplicate = skip
+    message_id: str  # envelope.id — must be unique; duplicate = skip
     queue: str
     received_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     processed_at: datetime | None = None
@@ -58,14 +56,12 @@ class OutboxRecord:
     exchange: str = "oryn.events"
     routing_key: str = ""
     payload: dict[str, Any] = field(default_factory=dict)
-    status: str = "PENDING"   # PENDING | SENT | FAILED
+    status: str = "PENDING"  # PENDING | SENT | FAILED
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     sent_at: datetime | None = None
 
 
-# ---------------------------------------------------------------------------
 # Base consumer
-# ---------------------------------------------------------------------------
 
 
 class RabbitMQConsumerBase(abc.ABC):
@@ -142,9 +138,7 @@ class RabbitMQConsumerBase(abc.ABC):
         return result.scalar() is not None
 
     @staticmethod
-    async def record_inbox_message(
-        session: AsyncSession, message_id: str, queue: str
-    ) -> None:
+    async def record_inbox_message(session: AsyncSession, message_id: str, queue: str) -> None:
         """Insert into inbox_messages within the current transaction."""
         await session.execute(
             text(
@@ -178,9 +172,7 @@ class RabbitMQConsumerBase(abc.ABC):
         )
 
 
-# ---------------------------------------------------------------------------
 # Outbox relay
-# ---------------------------------------------------------------------------
 
 
 class OutboxRelay:
@@ -255,9 +247,7 @@ class OutboxRelay:
         finally:
             await session.close()
 
-    async def _publish_one(
-        self, exchange_name: str, routing_key: str, payload: dict | str
-    ) -> None:
+    async def _publish_one(self, exchange_name: str, routing_key: str, payload: dict | str) -> None:
         assert self._channel is not None
         exchange = await self._channel.get_exchange(exchange_name)
         body = json.dumps(payload).encode() if isinstance(payload, dict) else payload.encode()

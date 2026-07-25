@@ -13,7 +13,6 @@ P2-07 requirements:
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 import time
 import uuid
@@ -34,7 +33,7 @@ from oryn_generation.domain.storyboard import storyboard_from_dict
 from oryn_generation.policy import load_policy
 from oryn_generation.providers.base import ProviderResult
 from oryn_generation.providers.registry import build_chain
-from oryn_generation.storage import build_storage_backend, StoredObject
+from oryn_generation.storage import build_storage_backend
 from oryn_platform.logging import get_logger
 
 log = get_logger(__name__)
@@ -68,7 +67,6 @@ class ScriptWorker:
         """
         data = envelope.get("data", {})
 
-        # 1. Validate required fields
         run_id = _require(data, "run_id")
         step_id = _require(data, "step_id")
         modality = data.get("modality", "")
@@ -91,16 +89,12 @@ class ScriptWorker:
             idempotency_key=idempotency_key,
         )
 
-        # 2. Check deadline before any work
         _check_deadline(deadline_at)
 
-        # 3. Check budget
         if remaining_budget <= 0:
             raise BudgetExceededError(f"Remaining budget={remaining_budget} ≤ 0")
 
-        # 4. Execute provider chain with retry/fallback
         attempts = []
-        last_error: ProviderError | Exception | None = None
         result: ProviderResult | None = None
 
         request = {
@@ -160,35 +154,36 @@ class ScriptWorker:
                         latency_ms=latency_ms,
                     )
                     attempts.append(attempt_rec)
-                    last_error = exc
                     result = None
                     break
-                except Exception as exc:
+                except Exception:
                     latency_ms = int((time.monotonic() - t0) * 1000)
-                    attempt_rec.update(status="failed", error_class="UNKNOWN", latency_ms=latency_ms)
+                    attempt_rec.update(
+                        status="failed", error_class="UNKNOWN", latency_ms=latency_ms
+                    )
                     attempts.append(attempt_rec)
-                    last_error = exc
                     result = None
                     break
             else:
-                # Max retries exhausted
                 attempts.append(attempt_rec)
                 result = None
 
             if result is not None:
-                break  # Success — stop chain
+                break
 
-            # Check if we should try the next provider (fallback)
             if attempt_rec.get("error_class"):
-                ec = ErrorClass(attempt_rec["error_class"]) if attempt_rec["error_class"] in ErrorClass._value2member_map_ else ErrorClass.UNKNOWN
+                ec = (
+                    ErrorClass(attempt_rec["error_class"])
+                    if attempt_rec["error_class"] in ErrorClass._value2member_map_
+                    else ErrorClass.UNKNOWN
+                )
                 if not SHOULD_FALLBACK.get(ec, True):
-                    break  # Don't try fallback for non-fallback errors
+                    break
 
         if result is None:
-            # All providers exhausted
             occurred_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
             return {
-                "type": f"oryn.generation.script.failed.v1",
+                "type": "oryn.generation.script.failed.v1",
                 "data": {
                     "idempotency_key": idempotency_key,
                     "input_hash": input_hash,
@@ -205,11 +200,10 @@ class ScriptWorker:
                 },
             }
 
-        # 5. Parse and validate storyboard
         try:
             storyboard_dict = json.loads(result.data.decode("utf-8"))
             storyboard = storyboard_from_dict(storyboard_dict)
-        except (json.JSONDecodeError, ValueError) as exc:
+        except (json.JSONDecodeError, ValueError):
             occurred_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
             return {
                 "type": "oryn.generation.script.failed.v1",
@@ -229,7 +223,6 @@ class ScriptWorker:
                 },
             }
 
-        # 6. Claim grounding
         grounding = validate_grounding(storyboard, source_snapshot)
         if not grounding.success:
             occurred_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -251,7 +244,6 @@ class ScriptWorker:
                 },
             }
 
-        # 7. Store storyboard and manifest
         storyboard_key = f"runs/{run_id}/storyboard/storyboard.json"
         manifest_key = f"runs/{run_id}/genblaze/{step_id}/manifest.json"
         manifest_data = json.dumps(result.genblaze_manifest, ensure_ascii=False).encode("utf-8")
@@ -259,8 +251,7 @@ class ScriptWorker:
         stored_sb = self._storage.put_file(storyboard_key, result.data)
         stored_manifest = self._storage.put_file(manifest_key, manifest_data)
 
-        # 8. Verify both objects (head confirms size/hash)
-        self._storage.head(storyboard_key)  # raises on not-found
+        self._storage.head(storyboard_key)
         self._storage.head(manifest_key)
 
         artifact_id = str(uuid.uuid4())

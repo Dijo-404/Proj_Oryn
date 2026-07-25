@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import io
 import json
-import time
 import uuid
 import wave
 from datetime import datetime, timezone
@@ -54,7 +53,6 @@ class VoiceWorker:
         )
         remaining_budget = int(data.get("remaining_budget_microusd", 0))
 
-        # Build narration text from storyboard
         narration_text = _extract_narration(data, self._storage)
 
         request = {
@@ -64,25 +62,34 @@ class VoiceWorker:
             "model": "",
         }
 
-        attempts, result = await _run_chain(
-            self._chain, request, deadline_at, remaining_budget
-        )
+        attempts, result = await _run_chain(self._chain, request, deadline_at, remaining_budget)
 
         if result is None:
             return _failure_response(
-                idempotency_key, input_hash, run_id, step_id,
-                "generation.voice", len(attempts),
-                "PROVIDER_EXHAUSTED", "All configured voice providers failed.",
+                idempotency_key,
+                input_hash,
+                run_id,
+                step_id,
+                "generation.voice",
+                len(attempts),
+                "PROVIDER_EXHAUSTED",
+                "All configured voice providers failed.",
             )
 
-        # Validate audio
         try:
-            ext, media_type, duration_ms = _validate_audio(result.data, self._settings.oryn_max_draft_bytes)
+            ext, media_type, duration_ms = _validate_audio(
+                result.data, self._settings.oryn_max_draft_bytes
+            )
         except ValueError:
             return _failure_response(
-                idempotency_key, input_hash, run_id, step_id,
-                "generation.voice", len(attempts),
-                "MEDIA_VALIDATION_FAILED", "Generated audio failed validation.",
+                idempotency_key,
+                input_hash,
+                run_id,
+                step_id,
+                "generation.voice",
+                len(attempts),
+                "MEDIA_VALIDATION_FAILED",
+                "Generated audio failed validation.",
             )
 
         key = f"runs/{run_id}/audio/narration.{ext}"
@@ -90,7 +97,9 @@ class VoiceWorker:
         self._storage.head(key)
 
         manifest_key = f"runs/{run_id}/genblaze/{step_id}/manifest.json"
-        stored_manifest = self._storage.put_file(manifest_key, json.dumps(result.genblaze_manifest).encode())
+        stored_manifest = self._storage.put_file(
+            manifest_key, json.dumps(result.genblaze_manifest).encode()
+        )
 
         completed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         total_cost = sum(a.get("actual_cost_microusd", 0) for a in attempts)
@@ -98,18 +107,27 @@ class VoiceWorker:
         return {
             "type": "oryn.generation.voice.completed.v1",
             "data": {
-                "run_id": run_id, "step_id": step_id, "modality": "voice",
-                "idempotency_key": idempotency_key, "input_hash": input_hash,
+                "run_id": run_id,
+                "step_id": step_id,
+                "modality": "voice",
+                "idempotency_key": idempotency_key,
+                "input_hash": input_hash,
                 "artifact": {
-                    "artifact_id": str(uuid.uuid4()), "kind": "narration_audio",
-                    "uri": stored.uri, "sha256": stored.sha256,
-                    "media_type": media_type, "size_bytes": stored.size_bytes,
+                    "artifact_id": str(uuid.uuid4()),
+                    "kind": "narration_audio",
+                    "uri": stored.uri,
+                    "sha256": stored.sha256,
+                    "media_type": media_type,
+                    "size_bytes": stored.size_bytes,
                     "duration_ms": duration_ms,
                 },
                 "genblaze_manifest": {
-                    "artifact_id": str(uuid.uuid4()), "kind": "genblaze_manifest",
-                    "uri": stored_manifest.uri, "sha256": stored_manifest.sha256,
-                    "media_type": "application/json", "size_bytes": stored_manifest.size_bytes,
+                    "artifact_id": str(uuid.uuid4()),
+                    "kind": "genblaze_manifest",
+                    "uri": stored_manifest.uri,
+                    "sha256": stored_manifest.sha256,
+                    "media_type": "application/json",
+                    "size_bytes": stored_manifest.size_bytes,
                 },
                 "provider_attempts": attempts,
                 "actual_cost_microusd": total_cost,
@@ -146,6 +164,8 @@ def _validate_audio(data: bytes, max_bytes: int) -> tuple[str, str, int]:
             frames = wf.getnframes()
             rate = wf.getframerate()
             channels = wf.getnchannels()
+            if channels not in {1, 2}:
+                raise ValueError(f"Unsupported channel count: {channels}")
             duration_s = frames / rate if rate > 0 else 0
             if duration_s < MIN_DURATION_SECONDS:
                 raise ValueError(f"Audio duration {duration_s}s too short")
@@ -161,6 +181,7 @@ def _validate_audio(data: bytes, max_bytes: int) -> tuple[str, str, int]:
     # Try MP3 via soundfile
     try:
         import soundfile as sf
+
         with sf.SoundFile(io.BytesIO(data)) as f:
             duration_s = f.frames / f.samplerate
             if duration_s < MIN_DURATION_SECONDS or duration_s > MAX_DURATION_SECONDS:

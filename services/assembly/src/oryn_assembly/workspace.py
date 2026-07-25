@@ -73,9 +73,7 @@ class AssemblyWorkspace:
         Enforces max file count and aggregate bytes before writing.
         """
         if len(self._files) >= self._max_files:
-            raise WorkspaceError(
-                f"Workspace file count limit {self._max_files} reached"
-            )
+            raise WorkspaceError(f"Workspace file count limit {self._max_files} reached")
         actual_sha256 = hashlib.sha256(data).hexdigest()
         if actual_sha256 != expected_sha256.lower():
             raise WorkspaceError(
@@ -83,9 +81,7 @@ class AssemblyWorkspace:
                 f"expected={expected_sha256} computed={actual_sha256}"
             )
         if self._total_bytes + len(data) > self._max_bytes:
-            raise WorkspaceError(
-                f"Workspace byte limit {self._max_bytes} would be exceeded"
-            )
+            raise WorkspaceError(f"Workspace byte limit {self._max_bytes} would be exceeded")
         dest = self.safe_path(safe_name)
         dest.write_bytes(data)
         self._files.append(dest)

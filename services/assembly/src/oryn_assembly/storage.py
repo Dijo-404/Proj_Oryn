@@ -7,7 +7,6 @@ from __future__ import annotations
 # We duplicate the minimal implementation here to keep services independent.
 
 import hashlib
-import shutil
 from pathlib import Path
 
 import boto3
@@ -87,7 +86,6 @@ def build_storage_backend(settings):
     if settings.oryn_storage_backend == "filesystem":
         return FilesystemStorage(settings.oryn_storage_fs_root)
     # B2 — import lazily
-    import boto3
 
     class _B2Storage:
         def __init__(self):
@@ -106,7 +104,9 @@ def build_storage_backend(settings):
             sha256 = hashlib.sha256(data).hexdigest()
             if expected_sha256 and sha256 != expected_sha256.lower():
                 raise IntegrityError(f"SHA-256 mismatch: key={key}")
-            self._s3.put_object(Bucket=self._bucket, Key=key, Body=data, Metadata={"sha256": sha256})
+            self._s3.put_object(
+                Bucket=self._bucket, Key=key, Body=data, Metadata={"sha256": sha256}
+            )
 
             from dataclasses import dataclass
 
@@ -117,7 +117,9 @@ def build_storage_backend(settings):
                 size_bytes: int
                 key: str
 
-            return Obj(uri=f"b2://{self._bucket}/{key}", sha256=sha256, size_bytes=len(data), key=key)
+            return Obj(
+                uri=f"b2://{self._bucket}/{key}", sha256=sha256, size_bytes=len(data), key=key
+            )
 
         def get_file(self, key):
             try:
@@ -139,7 +141,11 @@ def build_storage_backend(settings):
                     size_bytes: int
                     sha256: str
 
-                return Meta(key=key, size_bytes=resp["ContentLength"], sha256=resp.get("Metadata", {}).get("sha256", ""))
+                return Meta(
+                    key=key,
+                    size_bytes=resp["ContentLength"],
+                    sha256=resp.get("Metadata", {}).get("sha256", ""),
+                )
             except botocore.exceptions.ClientError as e:
                 if e.response["Error"]["Code"] in ("404", "NoSuchKey"):
                     raise KeyError(f"Not found: {key}") from e

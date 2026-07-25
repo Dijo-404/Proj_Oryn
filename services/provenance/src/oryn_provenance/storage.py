@@ -24,13 +24,16 @@ class DraftStorage(Protocol):
 
 class InMemoryDraftStorage:
     """Test fake; production adapters must stream B2 responses to the hasher."""
+
     def __init__(self) -> None:
         self._objects: dict[str, tuple[bytes, str]] = {}
 
     def get(self, uri: str) -> bytes:
         return self._objects[uri][0]
 
-    def put(self, uri: str, content: bytes, content_type: str = "application/octet-stream") -> ObjectHead:
+    def put(
+        self, uri: str, content: bytes, content_type: str = "application/octet-stream"
+    ) -> ObjectHead:
         self._objects[uri] = (content, content_type)
         return self.head(uri)
 

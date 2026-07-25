@@ -25,6 +25,7 @@ class PreparedManifest:
 
 class ProvenanceProcessor:
     """Transactional persistence adapter boundary represented by an in-memory fake here."""
+
     def __init__(self, storage: DraftStorage, signer: SigningKey) -> None:
         self.storage, self.signer = storage, signer
         self._prepared: dict[str, PreparedManifest] = {}
@@ -55,7 +56,9 @@ class ProvenanceProcessor:
             raise ArtifactHashMismatch("candidate manifest hash mismatch")
         for artifact in candidate.get("artifacts", []):
             verify_artifact(self.storage, artifact)
-        envelope, signature = finalize_candidate(candidate, candidate_hash, command["approval"], self.signer)
+        envelope, signature = finalize_candidate(
+            candidate, candidate_hash, command["approval"], self.signer
+        )
         run_id = command["run_id"]
         manifest_uri = f"runs/{run_id}/provenance/manifest.json"
         signature_uri = f"runs/{run_id}/provenance/manifest.sig"
@@ -67,8 +70,14 @@ class ProvenanceProcessor:
             "step_id": command["step_id"],
             "idempotency_key": key,
             "manifest_id": command["approval"]["approval_id"],
-            "signed_manifest": {"uri": manifest_uri, "sha256": hashlib.sha256(canonicalize_json(envelope)).hexdigest()},
-            "detached_signature": {"uri": signature_uri, "sha256": hashlib.sha256(signature).hexdigest()},
+            "signed_manifest": {
+                "uri": manifest_uri,
+                "sha256": hashlib.sha256(canonicalize_json(envelope)).hexdigest(),
+            },
+            "detached_signature": {
+                "uri": signature_uri,
+                "sha256": hashlib.sha256(signature).hexdigest(),
+            },
             "final_payload_sha256": envelope["proof"]["payload_sha256"],
             "key_id": self.signer.key_id,
             "signature_algorithm": "Ed25519",
@@ -85,7 +94,11 @@ class ProvenanceProcessor:
             "run_id": command["run_id"],
             "step_id": command["step_id"],
             "idempotency_key": command["idempotency_key"],
-            "candidate_manifest": {"uri": prepared.candidate_uri, "sha256": hashlib.sha256(encoded).hexdigest(), "kind": "manifest_candidate"},
+            "candidate_manifest": {
+                "uri": prepared.candidate_uri,
+                "sha256": hashlib.sha256(encoded).hexdigest(),
+                "kind": "manifest_candidate",
+            },
             "candidate_payload_sha256": prepared.candidate_sha256,
             "verified_artifact_count": len(prepared.candidate["artifacts"]),
             "prepared_at": prepared.prepared_at,

@@ -42,7 +42,9 @@ def build_candidate(command: dict[str, Any], storage: DraftStorage) -> tuple[dic
         _require_aware_timestamp(source["published_at"])
     artifacts = [verify_artifact(storage, item) for item in command.get("artifacts", [])]
     manifests = [verify_artifact(storage, item) for item in command.get("genblaze_manifests", [])]
-    artifacts.sort(key=lambda item: (str(item.get("kind", "")), str(item.get("id", "")), item["uri"]))
+    artifacts.sort(
+        key=lambda item: (str(item.get("kind", "")), str(item.get("id", "")), item["uri"])
+    )
     manifests.sort(key=lambda item: (str(item.get("id", "")), item["uri"]))
     payload = {
         "schema": "oryn.manifest.v1",

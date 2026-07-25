@@ -32,11 +32,11 @@ class ErrorClass(str, Enum):
 # Mapping from error class to retry strategy
 SHOULD_RETRY: dict[ErrorClass, bool] = {
     ErrorClass.INVALID_INPUT: False,
-    ErrorClass.AUTH: False,          # go to fallback immediately
-    ErrorClass.RATE_LIMITED: True,   # one bounded retry-after
-    ErrorClass.TRANSIENT: True,      # one bounded retry with jitter
+    ErrorClass.AUTH: False,  # go to fallback immediately
+    ErrorClass.RATE_LIMITED: True,  # one bounded retry-after
+    ErrorClass.TRANSIENT: True,  # one bounded retry with jitter
     ErrorClass.CONTENT_POLICY: False,
-    ErrorClass.ASYNC_TIMEOUT: False, # poll; don't resubmit
+    ErrorClass.ASYNC_TIMEOUT: False,  # poll; don't resubmit
     ErrorClass.BUDGET_EXCEEDED: False,
     ErrorClass.DEADLINE_EXCEEDED: False,
     ErrorClass.UNKNOWN: False,
@@ -58,7 +58,9 @@ SHOULD_FALLBACK: dict[ErrorClass, bool] = {
 class ProviderError(Exception):
     """Raised by provider adapters to signal an error with a known class."""
 
-    def __init__(self, error_class: ErrorClass, message: str, retry_after_seconds: int | None = None):
+    def __init__(
+        self, error_class: ErrorClass, message: str, retry_after_seconds: int | None = None
+    ):
         super().__init__(message)
         self.error_class = error_class
         self.retry_after_seconds = retry_after_seconds

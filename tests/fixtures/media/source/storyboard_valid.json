@@ -4,7 +4,7 @@
   "scenes": [
     {
       "scene_id": "scene-001",
-      "duration_seconds": 30,
+      "duration_seconds": 15,
       "narration": "Welcome to v2.0.0. This release adds performance ",
       "visual_prompt": "A modern dashboard showing improved performance metrics.",
       "claims": [
@@ -20,7 +20,7 @@
     {
       "scene_id": "scene-002",
       "duration_seconds": 15,
-      "narration": "Thank you for upgrading.",
+      "narration": "",
       "visual_prompt": "A clean outro screen with a software logo.",
       "claims": []
     }

@@ -41,7 +41,9 @@ class SigningKey:
         return hashlib.sha256(self.public_bytes()).hexdigest()
 
     def public_bytes(self) -> bytes:
-        return self.public_key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        return self.public_key.public_bytes(
+            serialization.Encoding.Raw, serialization.PublicFormat.Raw
+        )
 
     def public_pem(self) -> str:
         return self.public_key.public_bytes(

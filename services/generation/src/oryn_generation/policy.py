@@ -25,13 +25,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 import yaml
 
 
 VALID_MODALITIES = frozenset({"script", "image", "voice", "score", "video"})
-VALID_PROVIDERS = frozenset({"fake", "gmicloud", "elevenlabs", "lmnt", "stability", "runway", "luma"})
+VALID_PROVIDERS = frozenset(
+    {"fake", "gmicloud", "elevenlabs", "lmnt", "stability", "runway", "luma"}
+)
 
 
 @dataclass(frozen=True)
@@ -93,9 +94,7 @@ def load_policy(path: Path) -> ProviderPolicy:
             provider = str(entry["provider"])
             model = str(entry["model"])
             if provider not in VALID_PROVIDERS:
-                raise ValueError(
-                    f"Unknown provider '{provider}' in chain '{modality}[{i}]'"
-                )
+                raise ValueError(f"Unknown provider '{provider}' in chain '{modality}[{i}]'")
             key = (provider, model)
             if key in seen:
                 raise ValueError(
@@ -135,7 +134,14 @@ def load_policy(path: Path) -> ProviderPolicy:
 
 
 _REQUIRED_ENTRY_KEYS = {"provider", "model"}
-_ALLOWED_ENTRY_KEYS = {"provider", "model", "modality", "timeout_seconds", "max_retries", "optional"}
+_ALLOWED_ENTRY_KEYS = {
+    "provider",
+    "model",
+    "modality",
+    "timeout_seconds",
+    "max_retries",
+    "optional",
+}
 
 
 def _validate_entry_keys(modality: str, index: int, entry: dict) -> None:

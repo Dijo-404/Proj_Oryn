@@ -17,6 +17,7 @@ async def _run() -> None:
 
     # Import storage lazily so settings override works in tests
     from oryn_assembly.storage import build_storage_backend
+
     storage = build_storage_backend(settings)
 
     consumer = AssemblyConsumer(settings, storage)

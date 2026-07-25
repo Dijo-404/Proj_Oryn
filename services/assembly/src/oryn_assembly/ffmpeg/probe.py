@@ -23,7 +23,7 @@ class ProbeResult:
     bit_rate: int
     video_streams: list[dict]
     audio_streams: list[dict]
-    raw_format: dict   # Full format dict for diagnostics (not emitted in events)
+    raw_format: dict  # Full format dict for diagnostics (not emitted in events)
 
 
 def run_ffprobe(path: Path, ffprobe_bin: str = "ffprobe") -> ProbeResult:
@@ -36,8 +36,10 @@ def run_ffprobe(path: Path, ffprobe_bin: str = "ffprobe") -> ProbeResult:
     """
     cmd = [
         ffprobe_bin,
-        "-v", "quiet",
-        "-print_format", "json",
+        "-v",
+        "quiet",
+        "-print_format",
+        "json",
         "-show_streams",
         "-show_format",
         str(path),
@@ -53,7 +55,7 @@ def run_ffprobe(path: Path, ffprobe_bin: str = "ffprobe") -> ProbeResult:
     try:
         data = json.loads(result.stdout.decode("utf-8"))
     except json.JSONDecodeError as exc:
-        raise ValueError(f"ffprobe returned non-JSON output") from exc
+        raise ValueError("ffprobe returned non-JSON output") from exc
 
     fmt = data.get("format", {})
     streams = data.get("streams", [])
@@ -98,9 +100,12 @@ def full_decode_check(path: Path, ffmpeg_bin: str = "ffmpeg") -> bool:
     """
     cmd = [
         ffmpeg_bin,
-        "-v", "error",
-        "-i", str(path),
-        "-f", "null",
+        "-v",
+        "error",
+        "-i",
+        str(path),
+        "-f",
+        "null",
         "-",
     ]
     result = subprocess.run(cmd, capture_output=True, timeout=60)

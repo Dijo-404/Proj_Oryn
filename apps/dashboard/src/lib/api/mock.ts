@@ -1,3 +1,25 @@
 import type { RunView } from "./generated/client";
 
-export const awaitingRun: RunView = { id: "01900000-0000-7000-8000-000000000000", project_id: "01900000-0000-7000-8000-000000000000", repository_full_name: "owner/repository", github_release_id: 234567, tag_name: "v1.2.3", commit_sha: "40-lowercase-hex-git-sha", state: "AWAITING_APPROVAL", state_version: 7, policy_version: "demo-v1", progress: { completed_steps: 5, total_steps: 7 }, steps: [], artifacts: [], candidate_manifest: null, candidate_payload_sha256: null, final_manifest: null, approval: null, failure: null, estimated_cost_microusd: 100000, actual_cost_microusd: 90000, created_at: "2026-07-23T10:15:30.123Z", updated_at: "2026-07-23T10:19:30.123Z" };
+export const awaitingRun: RunView = {
+  id: "01900000-0000-7000-8000-000000000000",
+  project_id: "01900000-0000-7000-8000-000000000000",
+  repository_full_name: "owner/repository",
+  github_release_id: 234567,
+  tag_name: "v1.2.3",
+  commit_sha: "40-lowercase-hex-git-sha",
+  state: "AWAITING_APPROVAL",
+  state_version: 7,
+  policy_version: "demo-v1",
+  progress: { completed_steps: 5, total_steps: 7 },
+  steps: [],
+  artifacts: [],
+  candidate_manifest: null,
+  candidate_payload_sha256: null,
+  final_manifest: null,
+  approval: null,
+  failure: null,
+  estimated_cost_microusd: 100000,
+  actual_cost_microusd: 90000,
+  created_at: "2026-07-23T10:15:30.123Z",
+  updated_at: "2026-07-23T10:19:30.123Z",
+};

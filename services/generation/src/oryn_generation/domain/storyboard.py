@@ -9,11 +9,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-
-# ---------------------------------------------------------------------------
-# Policy defaults (P2-05)
-# ---------------------------------------------------------------------------
-
 POLICY_MIN_SCENES = 1
 POLICY_MAX_SCENES = 6
 POLICY_MIN_DURATION_SECONDS = 30
@@ -26,11 +21,11 @@ POLICY_MAX_VISUAL_PROMPT_CHARS = 2_000
 
 @dataclass(frozen=True)
 class Claim:
-    claim: str                   # Claim text
-    source_path: str             # e.g. "release.title" or "release.body"
-    source_quote_sha256: str     # 64-char lowercase hex of exact source span
-    source_start: int            # UTF-8-normalized source start index (inclusive)
-    source_end: int              # UTF-8-normalized source end index (exclusive)
+    claim: str
+    source_path: str
+    source_quote_sha256: str
+    source_start: int
+    source_end: int
 
 
 @dataclass(frozen=True)
@@ -48,7 +43,7 @@ class Storyboard:
     summary: str
     scenes: list[Scene]
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         _validate_storyboard(self)
 
 
@@ -78,7 +73,10 @@ def _validate_storyboard(sb: Storyboard) -> None:
         )
 
     for s in sb.scenes:
-        if s.duration_seconds < POLICY_MIN_SCENE_DURATION or s.duration_seconds > POLICY_MAX_SCENE_DURATION:
+        if (
+            s.duration_seconds < POLICY_MIN_SCENE_DURATION
+            or s.duration_seconds > POLICY_MAX_SCENE_DURATION
+        ):
             raise ValueError(
                 f"Scene '{s.scene_id}' duration {s.duration_seconds}s violates policy "
                 f"[{POLICY_MIN_SCENE_DURATION}, {POLICY_MAX_SCENE_DURATION}]s"

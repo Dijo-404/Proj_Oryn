@@ -1,0 +1,387 @@
+name: oryn
+
+x-generation-environment: &generation-environment
+  GENERATION_DATABASE_URL: postgresql+asyncpg://oryn_generation:oryn_generation_local@postgres:5432/oryn
+  ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+  ORYN_PROVIDER_POLICY_PATH: config/providers.fake.yaml
+  ORYN_STORAGE_BACKEND: filesystem
+  ORYN_STORAGE_FS_ROOT: /tmp/oryn-storage
+  ORYN_MAX_DRAFT_BYTES: "524288000"
+  ORYN_ENV: development
+  LOG_LEVEL: INFO
+
+x-generation-worker: &generation-worker
+  image: oryn-generation:local
+  build:
+    context: .
+    dockerfile: services/generation/Dockerfile
+  restart: unless-stopped
+  environment: *generation-environment
+  depends_on:
+    generation-migrate:
+      condition: service_completed_successfully
+    rabbitmq:
+      condition: service_healthy
+  volumes:
+    - oryn_draft_storage:/tmp/oryn-storage
+
+x-assembly-environment: &assembly-environment
+  ASSEMBLY_DATABASE_URL: postgresql+asyncpg://oryn_assembly:oryn_assembly_local@postgres:5432/oryn
+  ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+  ORYN_STORAGE_BACKEND: filesystem
+  ORYN_STORAGE_FS_ROOT: /tmp/oryn-storage
+  ORYN_ASSEMBLY_TMP_ROOT: /tmp/oryn
+  ORYN_ASSEMBLY_MAX_FILES: "10"
+  ORYN_MAX_DRAFT_BYTES: "524288000"
+  ORYN_ENV: development
+  LOG_LEVEL: INFO
+
+services:
+  postgres:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_DB: oryn
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: oryn_local_admin
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d oryn"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    ports:
+      - "127.0.0.1:${ORYN_POSTGRES_HOST_PORT:-55432}:5432"
+    volumes:
+      - oryn_postgres_data:/var/lib/postgresql/data
+
+  database-init:
+    image: postgres:17.7-alpine
+    environment:
+      PGPASSWORD: oryn_local_admin
+    command:
+      - sh
+      - -ec
+      - >
+        psql -h postgres -U postgres -d oryn -v ON_ERROR_STOP=1 -f /init/roles.sql &&
+        psql -h postgres -U postgres -d oryn -v ON_ERROR_STOP=1 -f /init/provenance.sql &&
+        psql -h postgres -U postgres -d oryn -v ON_ERROR_STOP=1 -f /init/delivery.sql
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./infra/compose/base/postgres/init/001-plan-1-roles.sql:/init/roles.sql:ro
+      - ./services/provenance/migrations/versions/0001_initial.sql:/init/provenance.sql:ro
+      - ./services/delivery/migrations/versions/0001_initial.sql:/init/delivery.sql:ro
+
+  rabbitmq:
+    image: rabbitmq:4.2.4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: oryn
+      RABBITMQ_DEFAULT_PASS: oryn_local
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    ports:
+      - "127.0.0.1:${ORYN_RABBITMQ_HOST_PORT:-5673}:5672"
+      - "127.0.0.1:${ORYN_RABBITMQ_MANAGEMENT_HOST_PORT:-15673}:15672"
+    volumes:
+      - oryn_rabbitmq_data:/var/lib/rabbitmq
+
+  workflow-migrate:
+    image: oryn-workflow:local
+    build:
+      context: .
+      dockerfile: services/workflow/Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      WORKFLOW_DATABASE_URL: postgresql+asyncpg://oryn_workflow:oryn_workflow_local@postgres:5432/oryn
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+
+  workflow:
+    image: oryn-workflow:local
+    build:
+      context: .
+      dockerfile: services/workflow/Dockerfile
+    command: ["python", "-m", "oryn_workflow.main", "api"]
+    restart: unless-stopped
+    environment:
+      WORKFLOW_DATABASE_URL: postgresql+asyncpg://oryn_workflow:oryn_workflow_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+      ORYN_ENV: development
+      ORYN_POLICY_VERSION: demo-v1
+      ORYN_MAX_COST_MICROUSD: "500000"
+    depends_on:
+      workflow-migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health/ready')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  workflow-consumer:
+    image: oryn-workflow:local
+    command: ["python", "-m", "oryn_workflow.main", "consumer"]
+    restart: unless-stopped
+    environment:
+      WORKFLOW_DATABASE_URL: postgresql+asyncpg://oryn_workflow:oryn_workflow_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+      ORYN_ENV: development
+      ORYN_POLICY_VERSION: demo-v1
+      ORYN_MAX_COST_MICROUSD: "500000"
+    depends_on:
+      workflow-migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  workflow-outbox-relay:
+    image: oryn-workflow:local
+    command: ["python", "-m", "oryn_workflow.main", "relay"]
+    restart: unless-stopped
+    environment:
+      WORKFLOW_DATABASE_URL: postgresql+asyncpg://oryn_workflow:oryn_workflow_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+    depends_on:
+      workflow-migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  edge-migrate:
+    image: oryn-edge:local
+    build:
+      context: .
+      dockerfile: services/edge/Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      EDGE_DATABASE_URL: postgresql+asyncpg://oryn_edge:oryn_edge_local@postgres:5432/oryn
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+
+  edge:
+    image: oryn-edge:local
+    build:
+      context: .
+      dockerfile: services/edge/Dockerfile
+    command: ["python", "-m", "oryn_edge.main", "api"]
+    restart: unless-stopped
+    environment:
+      EDGE_DATABASE_URL: postgresql+asyncpg://oryn_edge:oryn_edge_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+      ORYN_WORKFLOW_BASE_URL: http://workflow:8081
+      ORYN_ENV: development
+      ORYN_COOKIE_SECURE: "false"
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-development-webhook-secret}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
+      ORYN_SESSION_SECRET: ${ORYN_SESSION_SECRET:-development-session-secret-change-me}
+      ORYN_REVIEWER_ALLOWLIST: ${ORYN_REVIEWER_ALLOWLIST:-demo-reviewer}
+      B2_DRAFT_BUCKET: ${B2_DRAFT_BUCKET:-oryn-drafts-dev}
+    depends_on:
+      edge-migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      workflow:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    ports:
+      - "127.0.0.1:${ORYN_EDGE_HOST_PORT:-8080}:8080"
+    volumes:
+      - oryn_edge_snapshots:/tmp/oryn-edge-snapshots
+
+  edge-outbox-relay:
+    image: oryn-edge:local
+    command: ["python", "-m", "oryn_edge.main", "relay"]
+    restart: unless-stopped
+    environment:
+      EDGE_DATABASE_URL: postgresql+asyncpg://oryn_edge:oryn_edge_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+    depends_on:
+      edge-migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  generation-migrate:
+    image: oryn-generation:local
+    build:
+      context: .
+      dockerfile: services/generation/Dockerfile
+    entrypoint: ["alembic"]
+    command: ["upgrade", "head"]
+    environment: *generation-environment
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+
+  generation-script:
+    <<: *generation-worker
+    command: ["--queue", "script"]
+
+  generation-image:
+    <<: *generation-worker
+    command: ["--queue", "image"]
+
+  generation-voice:
+    <<: *generation-worker
+    command: ["--queue", "voice"]
+
+  generation-score:
+    <<: *generation-worker
+    command: ["--queue", "score"]
+
+  generation-outbox-relay:
+    <<: *generation-worker
+    command: ["--queue", "outbox-relay"]
+
+  generation-video:
+    <<: *generation-worker
+    command: ["--queue", "video"]
+    profiles: ["video"]
+
+  assembly-migrate:
+    image: oryn-assembly:local
+    build:
+      context: .
+      dockerfile: services/assembly/Dockerfile
+    entrypoint: ["alembic"]
+    command: ["upgrade", "head"]
+    environment: *assembly-environment
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+
+  assembly:
+    image: oryn-assembly:local
+    build:
+      context: .
+      dockerfile: services/assembly/Dockerfile
+    restart: unless-stopped
+    environment: *assembly-environment
+    depends_on:
+      assembly-migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - oryn_draft_storage:/tmp/oryn-storage
+      - oryn_assembly_tmp:/tmp/oryn
+
+  provenance:
+    image: oryn-provenance:local
+    build:
+      context: services/provenance
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://oryn_provenance:oryn_provenance_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+      SIGNING_KEY_ID: ${ORYN_SIGNING_KEY_ID:-oryn-demo-2026-01}
+      ED25519_PRIVATE_KEY: ${ORYN_ED25519_PRIVATE_KEY:-}
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    ports:
+      - "127.0.0.1:${ORYN_PROVENANCE_HOST_PORT:-8084}:8080"
+
+  delivery:
+    image: oryn-delivery:local
+    build:
+      context: services/delivery
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://oryn_delivery:oryn_delivery_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+      B2_EVENT_SIGNING_SECRET: ${B2_EVENT_SIGNING_SECRET:-development-b2-event-signing-secret}
+      EDGE_BASE_URL: http://edge:8080
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    ports:
+      - "127.0.0.1:${ORYN_DELIVERY_HOST_PORT:-8085}:8080"
+
+  dashboard:
+    image: oryn-dashboard:local
+    build:
+      context: apps/dashboard
+    restart: unless-stopped
+    depends_on:
+      edge:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/login').then(r=>{if(!r.ok)process.exit(1)})",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    ports:
+      - "127.0.0.1:${ORYN_DASHBOARD_HOST_PORT:-3000}:3000"
+
+  mock-slack:
+    image: wiremock/wiremock:3.13.2
+    profiles: ["development"]
+    ports:
+      - "127.0.0.1:${ORYN_MOCK_SLACK_HOST_PORT:-8089}:8080"
+
+volumes:
+  oryn_assembly_tmp:
+  oryn_draft_storage:
+  oryn_edge_snapshots:
+  oryn_postgres_data:
+  oryn_rabbitmq_data:

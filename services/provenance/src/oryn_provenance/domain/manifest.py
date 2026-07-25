@@ -26,7 +26,13 @@ def finalize_candidate(
     payload = deepcopy(candidate)
     payload["approval"] = {
         field: approval[field]
-        for field in ("approval_id", "reviewer_id", "decision", "candidate_payload_sha256", "decided_at")
+        for field in (
+            "approval_id",
+            "reviewer_id",
+            "decision",
+            "candidate_payload_sha256",
+            "decided_at",
+        )
     }
     canonical = canonicalize_json(payload)
     signature = signer.sign(canonical)

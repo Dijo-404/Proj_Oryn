@@ -66,7 +66,6 @@ def generate_valid_storyboard() -> dict:
     source_body = "This release adds performance improvements and bug fixes for version 2.0."
     norm_body = unicodedata.normalize("NFC", source_body)
 
-    # Claim spans the first 30 characters
     span = norm_body[:30]
     span_hash = compute_sha256(span)
 
@@ -76,7 +75,7 @@ def generate_valid_storyboard() -> dict:
         "scenes": [
             {
                 "scene_id": "scene-001",
-                "duration_seconds": 30,
+                "duration_seconds": 15,
                 "narration": f"Welcome to v2.0.0. {span}",
                 "visual_prompt": "A modern dashboard showing improved performance metrics.",
                 "claims": [
@@ -92,7 +91,7 @@ def generate_valid_storyboard() -> dict:
             {
                 "scene_id": "scene-002",
                 "duration_seconds": 15,
-                "narration": "Thank you for upgrading.",
+                "narration": "",
                 "visual_prompt": "A clean outro screen with a software logo.",
                 "claims": [],
             },
@@ -103,7 +102,6 @@ def generate_valid_storyboard() -> dict:
 def generate_invalid_storyboard() -> dict:
     """Generate a storyboard with wrong claim hash (grounding will fail)."""
     sb = generate_valid_storyboard()
-    # Corrupt the hash
     sb["scenes"][0]["claims"][0]["source_quote_sha256"] = "a" * 64
     return sb
 
@@ -122,17 +120,15 @@ def generate_ffprobe_assertions() -> dict:
     }
 
 
-def main():
+def main() -> None:
     source_dir = FIXTURES_DIR / "source"
     expected_dir = FIXTURES_DIR / "expected"
     source_dir.mkdir(parents=True, exist_ok=True)
     expected_dir.mkdir(parents=True, exist_ok=True)
 
-    import sys
     sys.stdout.reconfigure(encoding="utf-8") if hasattr(sys.stdout, "reconfigure") else None
     print("Generating fixtures...")
 
-    # 1. Hero image
     try:
         png_data = generate_png_1280x720()
         (source_dir / "test_hero_1280x720.png").write_bytes(png_data)
@@ -140,31 +136,26 @@ def main():
     except ImportError:
         print("  ⚠ Pillow not installed; skipping PNG generation")
 
-    # 2. Narration WAV (3s, 440 Hz)
     narr_data = generate_wav(440, 3.0)
     (source_dir / "narration.wav").write_bytes(narr_data)
     print(f"  ✓ narration.wav ({len(narr_data):,} bytes)")
 
-    # 3. Score WAV (3s, 220 Hz)
     score_data = generate_wav(220, 3.0)
     (source_dir / "score.wav").write_bytes(score_data)
     print(f"  ✓ score.wav ({len(score_data):,} bytes)")
 
-    # 4. Valid storyboard
     valid_sb = generate_valid_storyboard()
     (source_dir / "storyboard_valid.json").write_text(
         json.dumps(valid_sb, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     print("  ✓ storyboard_valid.json")
 
-    # 5. Invalid storyboard
     invalid_sb = generate_invalid_storyboard()
     (source_dir / "storyboard_invalid.json").write_text(
         json.dumps(invalid_sb, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     print("  ✓ storyboard_invalid.json")
 
-    # 6. FFprobe assertions
     assertions = generate_ffprobe_assertions()
     (expected_dir / "ffprobe_assertions.json").write_text(
         json.dumps(assertions, indent=2), encoding="utf-8"

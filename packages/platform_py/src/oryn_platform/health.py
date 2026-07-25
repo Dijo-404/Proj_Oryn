@@ -37,6 +37,7 @@ def readiness_response(status: HealthStatus) -> tuple[dict[str, object], int]:
     code = 200 if status.ready else 503
     return body, code
 
+
 HealthCheck = Callable[[], Awaitable[None]]
 
 

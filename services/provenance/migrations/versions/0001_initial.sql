@@ -1,5 +1,5 @@
 -- Applied by the service migration runner.  The schema is owned exclusively by Provenance.
-CREATE SCHEMA IF NOT EXISTS oryn_provenance;
+SET ROLE oryn_provenance;
 CREATE TABLE IF NOT EXISTS oryn_provenance.manifests (
   id uuid PRIMARY KEY,
   run_id uuid NOT NULL,

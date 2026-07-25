@@ -44,6 +44,7 @@ class VideoWorker:
         input_hash = str(data.get("input_hash", ""))
 
         from datetime import datetime, timezone
+
         occurred_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
         return {
@@ -52,7 +53,8 @@ class VideoWorker:
                 "idempotency_key": idempotency_key,
                 "input_hash": input_hash,
                 "failure": {
-                    "run_id": run_id, "step_id": step_id,
+                    "run_id": run_id,
+                    "step_id": step_id,
                     "stage": "generation.video",
                     "code": "UNSUPPORTED_INPUT",
                     "retryable": False,

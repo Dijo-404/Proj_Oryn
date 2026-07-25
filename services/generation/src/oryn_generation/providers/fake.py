@@ -12,15 +12,16 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import math
 import struct
 import time
+import unicodedata
 import wave
 from typing import Any
 
 from oryn_generation.providers.base import ProviderResult
 
-# Cost constants for fake usage tracking (1 microdollar = $0.000001)
-FAKE_COST_MICROUSD = 100  # $0.0001 per fake call
+FAKE_COST_MICROUSD = 100
 
 
 class FakeAdapter:
@@ -69,22 +70,14 @@ class FakeAdapter:
             genblaze_manifest=manifest,
         )
 
-    # ------------------------------------------------------------------
-    # Modality fakes
-    # ------------------------------------------------------------------
-
     def _fake_script(self, request: dict) -> tuple[bytes, str]:
         """Return a valid minimal storyboard JSON."""
         source = request.get("source_snapshot", {})
         title = source.get("tag_name", "v1.0.0")
         body = source.get("body", "Release notes placeholder.")
 
-        # Normalize body the same way grounding would
-        import unicodedata
         norm_body = unicodedata.normalize("NFC", body)
-
-        # Use a span from the body for the claim
-        span = norm_body[:min(len(norm_body), 30)] if norm_body else "placeholder"
+        span = norm_body[: min(len(norm_body), 30)] if norm_body else "placeholder"
         span_end = len(span)
         span_hash = hashlib.sha256(span.encode("utf-8")).hexdigest()
 
@@ -94,7 +87,7 @@ class FakeAdapter:
             "scenes": [
                 {
                     "scene_id": "scene-001",
-                    "duration_seconds": 30,
+                    "duration_seconds": 15,
                     "narration": f"Introducing {title}. {span}",
                     "visual_prompt": f"A clean, modern interface showing the new {title} release.",
                     "claims": [
@@ -110,7 +103,7 @@ class FakeAdapter:
                 {
                     "scene_id": "scene-002",
                     "duration_seconds": 15,
-                    "narration": "Thank you for using our software.",
+                    "narration": "",
                     "visual_prompt": "A cheerful outro screen with the software logo.",
                     "claims": [],
                 },
@@ -133,13 +126,6 @@ class FakeAdapter:
     def _fake_video(self, request: dict) -> tuple[bytes, str]:
         """Return minimal fake bytes (video worker is disabled in MVP)."""
         return b"FAKE_VIDEO_PLACEHOLDER", "video/mp4"
-
-
-# ---------------------------------------------------------------------------
-# Signal generation helpers
-# ---------------------------------------------------------------------------
-
-import math
 
 
 def _generate_wav(frequency: float, duration_seconds: float, sample_rate: int = 44100) -> bytes:
@@ -165,6 +151,7 @@ def _generate_png(width: int, height: int) -> bytes:
     """
     try:
         from PIL import Image, ImageDraw
+
         img = Image.new("RGB", (width, height))
         draw = ImageDraw.Draw(img)
         # Simple gradient: blue to teal
@@ -191,5 +178,5 @@ def _minimal_png() -> bytes:
         return s.pack(">I", len(data)) + c + s.pack(">I", zlib.crc32(c) & 0xFFFFFFFF)
 
     ihdr = s.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
-    idat = zlib.compress(b"\x00\xFF\xFF\xFF")
+    idat = zlib.compress(b"\x00\xff\xff\xff")
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")

@@ -23,7 +23,14 @@ class PublishedObject:
 class PublishedStorage(Protocol):
     def get(self, key: str) -> bytes: ...
     def head(self, key: str) -> PublishedObject: ...
-    def put_immutable(self, key: str, content: bytes, content_type: str, retention_mode: str, retain_until: datetime) -> PublishedObject: ...
+    def put_immutable(
+        self,
+        key: str,
+        content: bytes,
+        content_type: str,
+        retention_mode: str,
+        retain_until: datetime,
+    ) -> PublishedObject: ...
 
 
 class InMemoryPublishedStorage:
@@ -37,11 +44,27 @@ class InMemoryPublishedStorage:
     def head(self, key: str) -> PublishedObject:
         return self._objects[key]
 
-    def put_immutable(self, key: str, content: bytes, content_type: str, retention_mode: str, retain_until: datetime) -> PublishedObject:
-        proposed = PublishedObject(key, hashlib.sha256(content).hexdigest(), len(content), content_type, retention_mode, retain_until)
+    def put_immutable(
+        self,
+        key: str,
+        content: bytes,
+        content_type: str,
+        retention_mode: str,
+        retain_until: datetime,
+    ) -> PublishedObject:
+        proposed = PublishedObject(
+            key,
+            hashlib.sha256(content).hexdigest(),
+            len(content),
+            content_type,
+            retention_mode,
+            retain_until,
+        )
         existing = self._objects.get(key)
         if existing and existing != proposed:
-            raise ExistingObjectMismatch(f"published object already exists with different hash or retention: {key}")
+            raise ExistingObjectMismatch(
+                f"published object already exists with different hash or retention: {key}"
+            )
         self._objects[key] = proposed
         self._contents[key] = content
         return proposed

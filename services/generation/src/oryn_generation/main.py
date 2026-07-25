@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import signal
-import sys
 
 from oryn_generation.config import get_settings
 from oryn_platform.logging import configure_logging, get_logger
@@ -31,21 +30,27 @@ async def _run_worker(queue: str) -> None:
 
     if queue == "script":
         from oryn_generation.workers.script import ScriptWorker
+
         worker = ScriptWorker(settings)
     elif queue == "image":
         from oryn_generation.workers.image import ImageWorker
+
         worker = ImageWorker(settings)
     elif queue == "voice":
         from oryn_generation.workers.voice import VoiceWorker
+
         worker = VoiceWorker(settings)
     elif queue == "score":
         from oryn_generation.workers.score import ScoreWorker
+
         worker = ScoreWorker(settings)
     elif queue == "video":
         from oryn_generation.workers.video import VideoWorker
+
         worker = VideoWorker(settings)
     elif queue == "outbox-relay":
         from oryn_generation.workers.outbox import run_outbox_relay
+
         await run_outbox_relay(settings)
         return
     else:

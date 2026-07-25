@@ -15,7 +15,7 @@ class AttemptRecord:
     sequence: int
     provider: str
     model: str
-    status: str = "started"      # started | succeeded | failed | unknown
+    status: str = "started"  # started | succeeded | failed | unknown
     latency_ms: int | None = None
     estimated_cost_microusd: int | None = None
     actual_cost_microusd: int | None = None

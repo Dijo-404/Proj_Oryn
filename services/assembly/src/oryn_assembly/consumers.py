@@ -21,12 +21,11 @@ import json
 import subprocess
 import uuid
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 from oryn_assembly.config import Settings
 from oryn_assembly.ffmpeg.command import build_command
-from oryn_assembly.ffmpeg.probe import ProbeResult, get_ffprobe_version, run_ffprobe
+from oryn_assembly.ffmpeg.probe import get_ffprobe_version, run_ffprobe
 from oryn_assembly.ffmpeg.validation import validate_mp4
 from oryn_assembly.workspace import AssemblyWorkspace, reconcile_stale_workspaces
 from oryn_platform.logging import get_logger
@@ -82,8 +81,16 @@ class AssemblyConsumer:
         try:
             workspace.create()
             return await self._assemble(
-                workspace, run_id, step_id, idempotency_key, input_set_hash,
-                deadline_at, storyboard_ref, hero_ref, narration_ref, score_ref,
+                workspace,
+                run_id,
+                step_id,
+                idempotency_key,
+                input_set_hash,
+                deadline_at,
+                storyboard_ref,
+                hero_ref,
+                narration_ref,
+                score_ref,
                 output_profile,
             )
         except Exception as exc:
@@ -95,7 +102,8 @@ class AssemblyConsumer:
                     "idempotency_key": idempotency_key,
                     "input_set_hash": input_set_hash,
                     "failure": {
-                        "run_id": run_id, "step_id": step_id,
+                        "run_id": run_id,
+                        "step_id": step_id,
                         "stage": "assembly",
                         "code": "INTERNAL_ERROR",
                         "retryable": True,
@@ -109,8 +117,18 @@ class AssemblyConsumer:
             workspace.cleanup()
 
     async def _assemble(
-        self, workspace, run_id, step_id, idempotency_key, input_set_hash,
-        deadline_at, storyboard_ref, hero_ref, narration_ref, score_ref, output_profile
+        self,
+        workspace,
+        run_id,
+        step_id,
+        idempotency_key,
+        input_set_hash,
+        deadline_at,
+        storyboard_ref,
+        hero_ref,
+        narration_ref,
+        score_ref,
+        output_profile,
     ) -> dict[str, Any]:
         settings = self._settings
 
@@ -122,9 +140,7 @@ class AssemblyConsumer:
         # Get storyboard for narration duration
         sb_data = self._download_verified(storyboard_ref)
         sb_json = json.loads(sb_data.decode("utf-8"))
-        total_duration = sum(
-            float(s.get("duration_seconds", 5)) for s in sb_json.get("scenes", [])
-        )
+        total_duration = sum(float(s.get("duration_seconds", 5)) for s in sb_json.get("scenes", []))
         duration_s = min(total_duration, output_profile.get("max_duration_ms", 60000) / 1000)
 
         # 2. Write to workspace with hash validation
@@ -171,8 +187,12 @@ class AssemblyConsumer:
                     "idempotency_key": idempotency_key,
                     "input_set_hash": input_set_hash,
                     "failure": {
-                        "run_id": run_id, "step_id": step_id, "stage": "assembly",
-                        "code": "INTERNAL_ERROR", "retryable": True, "attempt": 1,
+                        "run_id": run_id,
+                        "step_id": step_id,
+                        "stage": "assembly",
+                        "code": "INTERNAL_ERROR",
+                        "retryable": True,
+                        "attempt": 1,
                         "safe_message": "FFmpeg composition failed.",
                         "occurred_at": occurred_at,
                     },
@@ -183,7 +203,8 @@ class AssemblyConsumer:
         ffprobe_version = get_ffprobe_version(settings.ffprobe_bin)
         probe = run_ffprobe(output_path, settings.ffprobe_bin)
         report = validate_mp4(
-            output_path, probe,
+            output_path,
+            probe,
             ffmpeg_bin=settings.ffmpeg_bin,
             max_file_bytes=settings.oryn_max_draft_bytes,
         )
@@ -196,8 +217,12 @@ class AssemblyConsumer:
                     "idempotency_key": idempotency_key,
                     "input_set_hash": input_set_hash,
                     "failure": {
-                        "run_id": run_id, "step_id": step_id, "stage": "assembly",
-                        "code": "MEDIA_VALIDATION_FAILED", "retryable": False, "attempt": 1,
+                        "run_id": run_id,
+                        "step_id": step_id,
+                        "stage": "assembly",
+                        "code": "MEDIA_VALIDATION_FAILED",
+                        "retryable": False,
+                        "attempt": 1,
                         "safe_message": f"Media validation failed: {'; '.join(report.violations[:3])}",
                         "occurred_at": occurred_at,
                     },
@@ -214,7 +239,8 @@ class AssemblyConsumer:
         return {
             "type": "oryn.assembly.completed.v1",
             "data": {
-                "run_id": run_id, "step_id": step_id,
+                "run_id": run_id,
+                "step_id": step_id,
                 "idempotency_key": idempotency_key,
                 "input_set_hash": input_set_hash,
                 "release_video": {

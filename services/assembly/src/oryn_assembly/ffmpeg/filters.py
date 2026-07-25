@@ -28,13 +28,13 @@ PAN_ZOOM_SCALE = 1.05  # 5% zoom
 PAN_ZOOM_SPEED = 0.0001  # Very slow pan
 
 # Audio mixing
-NARRATION_GAIN_DB = 0.0   # Primary: no attenuation
-SCORE_DUCK_DB = -12.0     # Score mixed 12 dB below narration
+NARRATION_GAIN_DB = 0.0  # Primary: no attenuation
+SCORE_DUCK_DB = -12.0  # Score mixed 12 dB below narration
 
 # Loudness target
-LOUDNORM_I = -16.0    # Integrated loudness (LUFS)
-LOUDNORM_LRA = 11.0   # Loudness range
-LOUDNORM_TP = -1.5    # True peak (dBFS)
+LOUDNORM_I = -16.0  # Integrated loudness (LUFS)
+LOUDNORM_LRA = 11.0  # Loudness range
+LOUDNORM_TP = -1.5  # True peak (dBFS)
 
 
 @dataclass(frozen=True)
@@ -102,9 +102,7 @@ def _build_audio_filters(has_score: bool) -> str:
     Narration is primary. Optional score is ducked by SCORE_DUCK_DB.
     Loudness normalization applied at the end.
     """
-    loudnorm = (
-        f"loudnorm=I={LOUDNORM_I}:LRA={LOUDNORM_LRA}:TP={LOUDNORM_TP}"
-    )
+    loudnorm = f"loudnorm=I={LOUDNORM_I}:LRA={LOUDNORM_LRA}:TP={LOUDNORM_TP}"
 
     if not has_score:
         return f"[0:a]{loudnorm}[aout]"

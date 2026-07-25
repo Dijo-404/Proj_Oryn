@@ -57,24 +57,34 @@ class ScoreWorker:
             "model": "",
         }
 
-        attempts, result = await _run_chain(
-            self._chain, request, deadline_at, remaining_budget
-        )
+        attempts, result = await _run_chain(self._chain, request, deadline_at, remaining_budget)
 
         if result is None:
             return _failure_response(
-                idempotency_key, input_hash, run_id, step_id,
-                "generation.score", len(attempts),
-                "PROVIDER_EXHAUSTED", "All configured score providers failed.",
+                idempotency_key,
+                input_hash,
+                run_id,
+                step_id,
+                "generation.score",
+                len(attempts),
+                "PROVIDER_EXHAUSTED",
+                "All configured score providers failed.",
             )
 
         try:
-            ext, media_type, duration_ms = _validate_audio(result.data, self._settings.oryn_max_draft_bytes)
+            ext, media_type, duration_ms = _validate_audio(
+                result.data, self._settings.oryn_max_draft_bytes
+            )
         except ValueError:
             return _failure_response(
-                idempotency_key, input_hash, run_id, step_id,
-                "generation.score", len(attempts),
-                "MEDIA_VALIDATION_FAILED", "Generated score audio failed validation.",
+                idempotency_key,
+                input_hash,
+                run_id,
+                step_id,
+                "generation.score",
+                len(attempts),
+                "MEDIA_VALIDATION_FAILED",
+                "Generated score audio failed validation.",
             )
 
         key = f"runs/{run_id}/audio/score.{ext}"
@@ -82,7 +92,9 @@ class ScoreWorker:
         self._storage.head(key)
 
         manifest_key = f"runs/{run_id}/genblaze/{step_id}/manifest.json"
-        stored_manifest = self._storage.put_file(manifest_key, json.dumps(result.genblaze_manifest).encode())
+        stored_manifest = self._storage.put_file(
+            manifest_key, json.dumps(result.genblaze_manifest).encode()
+        )
 
         completed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         total_cost = sum(a.get("actual_cost_microusd", 0) for a in attempts)
@@ -90,18 +102,27 @@ class ScoreWorker:
         return {
             "type": "oryn.generation.score.completed.v1",
             "data": {
-                "run_id": run_id, "step_id": step_id, "modality": "score",
-                "idempotency_key": idempotency_key, "input_hash": input_hash,
+                "run_id": run_id,
+                "step_id": step_id,
+                "modality": "score",
+                "idempotency_key": idempotency_key,
+                "input_hash": input_hash,
                 "artifact": {
-                    "artifact_id": str(uuid.uuid4()), "kind": "background_score",
-                    "uri": stored.uri, "sha256": stored.sha256,
-                    "media_type": media_type, "size_bytes": stored.size_bytes,
+                    "artifact_id": str(uuid.uuid4()),
+                    "kind": "background_score",
+                    "uri": stored.uri,
+                    "sha256": stored.sha256,
+                    "media_type": media_type,
+                    "size_bytes": stored.size_bytes,
                     "duration_ms": duration_ms,
                 },
                 "genblaze_manifest": {
-                    "artifact_id": str(uuid.uuid4()), "kind": "genblaze_manifest",
-                    "uri": stored_manifest.uri, "sha256": stored_manifest.sha256,
-                    "media_type": "application/json", "size_bytes": stored_manifest.size_bytes,
+                    "artifact_id": str(uuid.uuid4()),
+                    "kind": "genblaze_manifest",
+                    "uri": stored_manifest.uri,
+                    "sha256": stored_manifest.sha256,
+                    "media_type": "application/json",
+                    "size_bytes": stored_manifest.size_bytes,
                 },
                 "provider_attempts": attempts,
                 "actual_cost_microusd": total_cost,

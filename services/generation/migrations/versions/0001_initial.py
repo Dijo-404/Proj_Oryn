@@ -10,8 +10,6 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("CREATE SCHEMA IF NOT EXISTS oryn_generation")
-
     op.create_table(
         "generation_attempts",
         sa.Column("id", sa.String(36), primary_key=True),
@@ -33,8 +31,12 @@ def upgrade():
         sa.UniqueConstraint("idempotency_key", name="uq_gen_attempt_idempotency_key"),
         schema="oryn_generation",
     )
-    op.create_index("ix_gen_attempt_run_id", "generation_attempts", ["run_id"], schema="oryn_generation")
-    op.create_index("ix_gen_attempt_step_id", "generation_attempts", ["step_id"], schema="oryn_generation")
+    op.create_index(
+        "ix_gen_attempt_run_id", "generation_attempts", ["run_id"], schema="oryn_generation"
+    )
+    op.create_index(
+        "ix_gen_attempt_step_id", "generation_attempts", ["step_id"], schema="oryn_generation"
+    )
 
     op.create_table(
         "provider_attempts",
@@ -54,8 +56,10 @@ def upgrade():
         schema="oryn_generation",
     )
     op.create_index(
-        "ix_provider_attempt_gen_id", "provider_attempts",
-        ["generation_attempt_id"], schema="oryn_generation"
+        "ix_provider_attempt_gen_id",
+        "provider_attempts",
+        ["generation_attempt_id"],
+        schema="oryn_generation",
     )
 
     op.create_table(
@@ -92,8 +96,7 @@ def upgrade():
         schema="oryn_generation",
     )
     op.create_index(
-        "ix_outbox_status", "outbox_events", ["status", "created_at"],
-        schema="oryn_generation"
+        "ix_outbox_status", "outbox_events", ["status", "created_at"], schema="oryn_generation"
     )
 
 
@@ -103,4 +106,3 @@ def downgrade():
     op.drop_table("cache_entries", schema="oryn_generation")
     op.drop_table("provider_attempts", schema="oryn_generation")
     op.drop_table("generation_attempts", schema="oryn_generation")
-    op.execute("DROP SCHEMA IF EXISTS oryn_generation CASCADE")

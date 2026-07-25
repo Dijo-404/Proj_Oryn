@@ -20,9 +20,8 @@ import hashlib
 import hmac
 import unicodedata
 from dataclasses import dataclass
-from typing import Sequence
 
-from oryn_generation.domain.storyboard import Claim, Scene, Storyboard
+from oryn_generation.domain.storyboard import Claim, Storyboard
 
 
 ALLOWED_SOURCE_PATHS = frozenset({"release.title", "release.body"})

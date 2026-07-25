@@ -11,8 +11,7 @@ Tests:
 import pytest
 from pathlib import Path
 
-from oryn_assembly.ffmpeg.command import build_command, FFmpegCommand
-from oryn_assembly.ffmpeg.filters import PROFILE_MAX_DURATION_MS
+from oryn_assembly.ffmpeg.command import build_command
 
 
 class TestFFmpegCommandBuilder:
@@ -50,7 +49,11 @@ class TestFFmpegCommandBuilder:
         )
         dangerous = {";", "&&", "||", "`", "$", "|"}
         # Only check non-path arguments (paths may contain $ on some OSes)
-        filter_args = [a for a in cmd.args if "filter_complex" in cmd.args[cmd.args.index(a)-1:cmd.args.index(a)]]
+        filter_args = [
+            a
+            for a in cmd.args
+            if "filter_complex" in cmd.args[cmd.args.index(a) - 1 : cmd.args.index(a)]
+        ]
         for arg in filter_args:
             for char in dangerous:
                 assert char not in arg, f"Shell metacharacter '{char}' found in arg: {arg!r}"
