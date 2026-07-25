@@ -33,27 +33,48 @@ export function RunActions({ run }: { run: RunView }) {
   if (run.state !== "AWAITING_APPROVAL" || !run.candidate_payload_sha256)
     return null;
   return (
-    <section aria-label="Review actions">
-      <p aria-live="polite">{message}</p>
-      <button disabled={approve.isPending} onClick={() => approve.mutate()}>
-        Approve candidate
-      </button>
-      <label>
-        Rejection reason{" "}
-        <input
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          required
-        />
-      </label>
-      <button
-        disabled={!reason.trim() || reject.isPending}
-        onClick={() => {
-          if (confirm("Reject this release candidate?")) reject.mutate();
-        }}
-      >
-        Reject candidate
-      </button>
+    <section className="review-panel" aria-labelledby="review-title">
+      <div className="review-copy">
+        <p className="eyebrow">
+          <span /> Human checkpoint
+        </p>
+        <h2 id="review-title">Ready for your final word.</h2>
+        <p>
+          Approving binds this candidate to its signed manifest and begins
+          immutable publication.
+        </p>
+        <p className="action-message" aria-live="polite">
+          {message}
+        </p>
+      </div>
+      <div className="review-actions">
+        <button
+          className="button button-primary button-large"
+          disabled={approve.isPending}
+          onClick={() => approve.mutate()}
+        >
+          {approve.isPending ? "Approving…" : "Approve candidate"}
+          <span aria-hidden="true">↗</span>
+        </button>
+        <label className="reason-field">
+          <span>Or send it back with a note</span>
+          <input
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            required
+            placeholder="What should change?"
+          />
+        </label>
+        <button
+          className="button button-outline"
+          disabled={!reason.trim() || reject.isPending}
+          onClick={() => {
+            if (confirm("Reject this release candidate?")) reject.mutate();
+          }}
+        >
+          {reject.isPending ? "Sending back…" : "Request changes"}
+        </button>
+      </div>
     </section>
   );
 }
