@@ -1,0 +1,275 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "minLength": 1,
+          "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "kind": {
+          "enum": [
+            "source_snapshot",
+            "storyboard",
+            "hero_image",
+            "narration_audio",
+            "background_score",
+            "generated_video",
+            "release_video",
+            "audio_changelog",
+            "genblaze_manifest",
+            "manifest_candidate",
+            "signed_manifest",
+            "detached_signature",
+            "public_key",
+            "publication_marker"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "media_type": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "uri": {
+          "pattern": "^b2://[^/\\s]+/.+$",
+          "title": "Uri",
+          "type": "string"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "kind",
+        "uri",
+        "sha256",
+        "media_type",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "ProviderAttempt": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_cost_microusd": {
+          "minimum": 0,
+          "title": "Actual Cost Microusd",
+          "type": "integer"
+        },
+        "error_class": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Class"
+        },
+        "estimated_cost_microusd": {
+          "minimum": 0,
+          "title": "Estimated Cost Microusd",
+          "type": "integer"
+        },
+        "external_job_id_hash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "External Job Id Hash"
+        },
+        "fallback_from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fallback From"
+        },
+        "latency_ms": {
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "model": {
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "provider": {
+          "minLength": 1,
+          "title": "Provider",
+          "type": "string"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "started",
+            "succeeded",
+            "failed",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sequence",
+        "provider",
+        "model",
+        "status",
+        "latency_ms",
+        "estimated_cost_microusd",
+        "actual_cost_microusd"
+      ],
+      "title": "ProviderAttempt",
+      "type": "object"
+    }
+  },
+  "$id": "https://oryn.dev/schemas/v1/generation.completed.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actual_cost_microusd": {
+      "minimum": 0,
+      "title": "Actual Cost Microusd",
+      "type": "integer"
+    },
+    "artifact": {
+      "$ref": "#/$defs/ArtifactRef"
+    },
+    "completed_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Completed At",
+      "type": "string"
+    },
+    "genblaze_manifest": {
+      "$ref": "#/$defs/ArtifactRef"
+    },
+    "idempotency_key": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "input_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Input Hash",
+      "type": "string"
+    },
+    "modality": {
+      "enum": [
+        "script",
+        "image",
+        "voice",
+        "score",
+        "video"
+      ],
+      "title": "Modality",
+      "type": "string"
+    },
+    "provider_attempts": {
+      "items": {
+        "$ref": "#/$defs/ProviderAttempt"
+      },
+      "title": "Provider Attempts",
+      "type": "array"
+    },
+    "run_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "step_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Step Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "step_id",
+    "modality",
+    "idempotency_key",
+    "input_hash",
+    "artifact",
+    "genblaze_manifest",
+    "provider_attempts",
+    "actual_cost_microusd",
+    "completed_at"
+  ],
+  "title": "GenerationCompletedData",
+  "type": "object"
+}

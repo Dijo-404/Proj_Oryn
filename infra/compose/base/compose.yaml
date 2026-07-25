@@ -1,0 +1,41 @@
+name: oryn
+
+services:
+  postgres:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_DB: oryn
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: oryn_local_admin
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d oryn"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:${ORYN_POSTGRES_HOST_PORT:-55432}:5432"
+    volumes:
+      - oryn_postgres_data:/var/lib/postgresql/data
+      - ./infra/compose/base/postgres/init:/docker-entrypoint-initdb.d:ro
+
+  rabbitmq:
+    image: rabbitmq:4.2.4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: oryn
+      RABBITMQ_DEFAULT_PASS: oryn_local
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    ports:
+      - "127.0.0.1:${ORYN_RABBITMQ_HOST_PORT:-5673}:5672"
+      - "127.0.0.1:${ORYN_RABBITMQ_MANAGEMENT_HOST_PORT:-15673}:15672"
+    volumes:
+      - oryn_rabbitmq_data:/var/lib/rabbitmq
+
+volumes:
+  oryn_postgres_data:
+    name: oryn_postgres_data
+  oryn_rabbitmq_data:
+    name: oryn_rabbitmq_data

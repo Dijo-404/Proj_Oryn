@@ -1,0 +1,194 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "minLength": 1,
+          "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "kind": {
+          "enum": [
+            "source_snapshot",
+            "storyboard",
+            "hero_image",
+            "narration_audio",
+            "background_score",
+            "generated_video",
+            "release_video",
+            "audio_changelog",
+            "genblaze_manifest",
+            "manifest_candidate",
+            "signed_manifest",
+            "detached_signature",
+            "public_key",
+            "publication_marker"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "media_type": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "uri": {
+          "pattern": "^b2://[^/\\s]+/.+$",
+          "title": "Uri",
+          "type": "string"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "kind",
+        "uri",
+        "sha256",
+        "media_type",
+        "size_bytes"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "PipelineData": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "oryn",
+          "title": "Name",
+          "type": "string"
+        },
+        "source_commit": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Source Commit",
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "source_commit"
+      ],
+      "title": "PipelineData",
+      "type": "object"
+    }
+  },
+  "$id": "https://oryn.dev/schemas/v1/provenance.prepare.requested.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifact_set_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Artifact Set Hash",
+      "type": "string"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/ArtifactRef"
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "genblaze_manifests": {
+      "items": {
+        "$ref": "#/$defs/ArtifactRef"
+      },
+      "title": "Genblaze Manifests",
+      "type": "array"
+    },
+    "idempotency_key": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Idempotency Key",
+      "type": "string"
+    },
+    "pipeline": {
+      "$ref": "#/$defs/PipelineData"
+    },
+    "run_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "source_snapshot": {
+      "additionalProperties": true,
+      "title": "Source Snapshot",
+      "type": "object"
+    },
+    "step_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Step Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "step_id",
+    "idempotency_key",
+    "source_snapshot",
+    "pipeline",
+    "artifacts",
+    "genblaze_manifests",
+    "artifact_set_hash"
+  ],
+  "title": "ProvenancePrepareRequestedData",
+  "type": "object"
+}

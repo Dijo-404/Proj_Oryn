@@ -1,5 +1,5 @@
 """
-RabbitMQ messaging with transactional inbox/outbox pattern.
+Legacy RabbitMQ messaging with transactional inbox/outbox pattern.
 
 ADR-002: Use RabbitMQ with PostgreSQL transactional outbox (producer) and
 unique-message inbox (consumer). Manual ack only after database commit.
@@ -24,15 +24,16 @@ import abc
 import asyncio
 import json
 import uuid
+from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Callable, Awaitable
+from datetime import UTC, datetime
+from typing import Any
 
 import aio_pika
 import aio_pika.abc
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
 
 # ---------------------------------------------------------------------------
 # Inbox / Outbox dataclasses (service-local DB row shapes)
@@ -45,7 +46,7 @@ class InboxRecord:
 
     message_id: str          # envelope.id — must be unique; duplicate = skip
     queue: str
-    received_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    received_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     processed_at: datetime | None = None
 
 
@@ -58,7 +59,7 @@ class OutboxRecord:
     routing_key: str = ""
     payload: dict[str, Any] = field(default_factory=dict)
     status: str = "PENDING"   # PENDING | SENT | FAILED
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     sent_at: datetime | None = None
 
 
@@ -215,10 +216,8 @@ class OutboxRelay:
     async def run(self) -> None:
         await self.start()
         while self._running:
-            try:
+            with suppress(Exception):
                 await self._relay_batch()
-            except Exception:
-                pass  # log and continue; structured logger captures it
             await asyncio.sleep(self.POLL_INTERVAL_SECONDS)
 
     async def stop(self) -> None:

@@ -13,7 +13,7 @@ import re
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _B2_URI_RE = re.compile(r"^b2://[^/]+/.+$")

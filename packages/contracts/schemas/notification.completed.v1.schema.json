@@ -1,0 +1,53 @@
+{
+  "$id": "https://oryn.dev/schemas/v1/notification.completed.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "channel": {
+      "enum": [
+        "slack",
+        "changelog"
+      ],
+      "title": "Channel",
+      "type": "string"
+    },
+    "completed_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Completed At",
+      "type": "string"
+    },
+    "delivery_attempt": {
+      "minimum": 1,
+      "title": "Delivery Attempt",
+      "type": "integer"
+    },
+    "destination_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Destination Hash",
+      "type": "string"
+    },
+    "publication_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Publication Id",
+      "type": "string"
+    },
+    "run_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Run Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "publication_id",
+    "channel",
+    "destination_hash",
+    "delivery_attempt",
+    "completed_at"
+  ],
+  "title": "NotificationCompletedData",
+  "type": "object"
+}

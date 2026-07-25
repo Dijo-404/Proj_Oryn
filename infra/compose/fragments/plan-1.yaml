@@ -1,0 +1,156 @@
+services:
+  edge:
+    image: oryn-edge:local
+    build:
+      context: .
+      dockerfile: services/edge/Dockerfile
+    command: ["python", "-m", "oryn_edge.main", "api"]
+    environment:
+      EDGE_DATABASE_URL: postgresql+asyncpg://oryn_edge:oryn_edge_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+      ORYN_WORKFLOW_BASE_URL: http://workflow:8081
+      ORYN_ENV: development
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-development-webhook-secret}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
+      ORYN_SESSION_SECRET: ${ORYN_SESSION_SECRET:-development-session-secret-change-me}
+      ORYN_REVIEWER_ALLOWLIST: ${ORYN_REVIEWER_ALLOWLIST:-demo-reviewer}
+      B2_DRAFT_BUCKET: ${B2_DRAFT_BUCKET:-oryn-drafts-dev}
+    depends_on:
+      edge-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      workflow:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/live')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - oryn_edge_snapshots:/tmp/oryn-edge-snapshots
+
+  edge-migrate:
+    image: oryn-edge:local
+    build:
+      context: .
+      dockerfile: services/edge/Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      EDGE_DATABASE_URL: postgresql+asyncpg://oryn_edge:oryn_edge_local@postgres:5432/oryn
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  edge-outbox-relay:
+    image: oryn-edge:local
+    build:
+      context: .
+      dockerfile: services/edge/Dockerfile
+    command: ["python", "-m", "oryn_edge.main", "relay"]
+    environment:
+      EDGE_DATABASE_URL: postgresql+asyncpg://oryn_edge:oryn_edge_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+    depends_on:
+      edge-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  workflow:
+    image: oryn-workflow:local
+    build:
+      context: .
+      dockerfile: services/workflow/Dockerfile
+    command: ["python", "-m", "oryn_workflow.main", "api"]
+    environment:
+      WORKFLOW_DATABASE_URL: postgresql+asyncpg://oryn_workflow:oryn_workflow_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+      ORYN_ENV: development
+      ORYN_POLICY_VERSION: ${ORYN_POLICY_VERSION:-demo-v1}
+      ORYN_MAX_COST_MICROUSD: ${ORYN_MAX_COST_MICROUSD:-500000}
+    depends_on:
+      workflow-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health/ready')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  workflow-migrate:
+    image: oryn-workflow:local
+    build:
+      context: .
+      dockerfile: services/workflow/Dockerfile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      WORKFLOW_DATABASE_URL: postgresql+asyncpg://oryn_workflow:oryn_workflow_local@postgres:5432/oryn
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  workflow-consumer:
+    image: oryn-workflow:local
+    build:
+      context: .
+      dockerfile: services/workflow/Dockerfile
+    command: ["python", "-m", "oryn_workflow.main", "consumer"]
+    environment:
+      WORKFLOW_DATABASE_URL: postgresql+asyncpg://oryn_workflow:oryn_workflow_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+      ORYN_POLICY_VERSION: ${ORYN_POLICY_VERSION:-demo-v1}
+      ORYN_MAX_COST_MICROUSD: ${ORYN_MAX_COST_MICROUSD:-500000}
+    depends_on:
+      workflow-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  workflow-outbox-relay:
+    image: oryn-workflow:local
+    build:
+      context: .
+      dockerfile: services/workflow/Dockerfile
+    command: ["python", "-m", "oryn_workflow.main", "relay"]
+    environment:
+      WORKFLOW_DATABASE_URL: postgresql+asyncpg://oryn_workflow:oryn_workflow_local@postgres:5432/oryn
+      ORYN_RABBITMQ_URL: amqp://oryn:oryn_local@rabbitmq:5672/
+    depends_on:
+      workflow-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  oryn_edge_snapshots:
+    name: oryn_edge_snapshots

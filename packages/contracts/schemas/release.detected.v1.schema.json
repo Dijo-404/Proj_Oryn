@@ -1,0 +1,89 @@
+{
+  "$id": "https://oryn.dev/schemas/v1/release.detected.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "commit_sha": {
+      "pattern": "^[0-9a-f]{40}$",
+      "title": "Commit Sha",
+      "type": "string"
+    },
+    "delivery_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Delivery Id",
+      "type": "string"
+    },
+    "github_release_id": {
+      "exclusiveMinimum": 0,
+      "title": "Github Release Id",
+      "type": "integer"
+    },
+    "github_repository_id": {
+      "exclusiveMinimum": 0,
+      "title": "Github Repository Id",
+      "type": "integer"
+    },
+    "project_id": {
+      "minLength": 1,
+      "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[0-9A-HJKMNP-TV-Z]{26})$",
+      "title": "Project Id",
+      "type": "string"
+    },
+    "published_at": {
+      "format": "date-time",
+      "pattern": "Z$",
+      "title": "Published At",
+      "type": "string"
+    },
+    "release_url": {
+      "format": "uri",
+      "maxLength": 2083,
+      "minLength": 1,
+      "title": "Release Url",
+      "type": "string"
+    },
+    "repository_full_name": {
+      "pattern": "^[^/\\s]+/[^/\\s]+$",
+      "title": "Repository Full Name",
+      "type": "string"
+    },
+    "source_snapshot": {
+      "additionalProperties": true,
+      "title": "Source Snapshot",
+      "type": "object"
+    },
+    "source_snapshot_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Snapshot Sha256",
+      "type": "string"
+    },
+    "source_snapshot_uri": {
+      "pattern": "^b2://[^/\\s]+/.+$",
+      "title": "Source Snapshot Uri",
+      "type": "string"
+    },
+    "tag_name": {
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Tag Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "project_id",
+    "delivery_id",
+    "github_repository_id",
+    "repository_full_name",
+    "github_release_id",
+    "tag_name",
+    "commit_sha",
+    "release_url",
+    "source_snapshot",
+    "source_snapshot_uri",
+    "source_snapshot_sha256",
+    "published_at"
+  ],
+  "title": "ReleaseDetectedData",
+  "type": "object"
+}

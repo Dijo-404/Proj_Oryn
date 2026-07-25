@@ -1,13 +1,8 @@
-"""
-Liveness and readiness probe helpers.
+"""Synchronous probe responses and composable dependency readiness checks."""
 
-Services expose /health/live (always 200) and /health/ready (200 or 503).
-"""
-
-from __future__ import annotations
-
+import asyncio
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Callable, Awaitable
 
 
 @dataclass
@@ -26,14 +21,14 @@ class HealthStatus:
             self.ready = False
 
 
-def liveness_response() -> dict:
+def liveness_response() -> dict[str, str]:
     """Always returns healthy."""
     return {"status": "ok"}
 
 
-def readiness_response(status: HealthStatus) -> tuple[dict, int]:
+def readiness_response(status: HealthStatus) -> tuple[dict[str, object], int]:
     """Returns (body, http_status_code)."""
-    body = {
+    body: dict[str, object] = {
         "status": "ready" if status.ready else "degraded",
         "checks": status.checks,
     }
@@ -41,3 +36,29 @@ def readiness_response(status: HealthStatus) -> tuple[dict, int]:
         body["details"] = status.details
     code = 200 if status.ready else 503
     return body, code
+
+HealthCheck = Callable[[], Awaitable[None]]
+
+
+@dataclass(frozen=True, slots=True)
+class HealthResult:
+    ready: bool
+    checks: dict[str, str]
+
+
+async def check_readiness(
+    checks: dict[str, HealthCheck], *, timeout_seconds: float = 2.0
+) -> HealthResult:
+    results: dict[str, str] = {}
+
+    async def run(name: str, check: HealthCheck) -> None:
+        try:
+            async with asyncio.timeout(timeout_seconds):
+                await check()
+        except Exception as exc:
+            results[name] = type(exc).__name__
+        else:
+            results[name] = "ok"
+
+    await asyncio.gather(*(run(name, check) for name, check in checks.items()))
+    return HealthResult(ready=all(value == "ok" for value in results.values()), checks=results)

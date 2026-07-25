@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "oryn-generation"
@@ -35,6 +35,10 @@ test = [
     "freezegun>=1.4",
     "numpy>=1.26",
 ]
+
+[tool.uv.sources]
+oryn-contracts = { path = "../../packages/contracts", editable = true }
+oryn-platform = { path = "../../packages/platform_py", editable = true }
 
 [tool.setuptools.packages.find]
 where = ["src"]

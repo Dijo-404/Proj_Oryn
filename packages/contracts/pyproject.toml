@@ -1,15 +1,41 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.backends.legacy:build"
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
 
 [project]
 name = "oryn-contracts"
 version = "1.0.0"
-description = "Frozen shared contracts for Oryn microservices (v1)"
-requires-python = ">=3.12"
+description = "Frozen shared Oryn v1 transport contracts"
+requires-python = ">=3.12,<3.15"
 dependencies = [
-    "pydantic>=2.7",
+  "pydantic==2.12.5",
 ]
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[dependency-groups]
+dev = [
+  "build==1.3.0",
+  "jsonschema==4.25.1",
+  "mypy==1.19.1",
+  "pytest==9.0.2",
+  "ruff==0.14.10",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oryn_contracts"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["oryn_contracts"]
