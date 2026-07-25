@@ -1,0 +1,10 @@
+{
+  "width": 1280,
+  "height": 720,
+  "video_codec": "h264",
+  "audio_codec": "aac",
+  "pixel_format": "yuv420p",
+  "max_duration_ms": 60250,
+  "min_duration_ms": 1,
+  "container_must_contain": "mp4"
+}
