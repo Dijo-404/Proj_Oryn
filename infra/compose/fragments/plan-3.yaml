@@ -1,0 +1,33 @@
+services:
+  provenance:
+    build: { context: ../../../services/provenance }
+    environment:
+      PROVENANCE_DATABASE_URL: ${PROVENANCE_DATABASE_URL}
+      ORYN_RABBITMQ_URL: ${ORYN_RABBITMQ_URL}
+      ORYN_ED25519_PRIVATE_KEY: ${ORYN_ED25519_PRIVATE_KEY}
+      ORYN_SIGNING_KEY_ID: ${ORYN_SIGNING_KEY_ID}
+    ports: ["8084:8080"]
+  provenance-outbox-relay:
+    build: { context: ../../../services/provenance }
+    command: ["python", "-m", "oryn_provenance.outbox_relay"]
+    profiles: ["workers"]
+  delivery:
+    build: { context: ../../../services/delivery }
+    environment:
+      DELIVERY_DATABASE_URL: ${DELIVERY_DATABASE_URL}
+      ORYN_RABBITMQ_URL: ${ORYN_RABBITMQ_URL}
+      B2_EVENT_SIGNING_SECRET: ${B2_EVENT_SIGNING_SECRET}
+    ports: ["8085:8080"]
+  delivery-outbox-relay:
+    build: { context: ../../../services/delivery }
+    command: ["python", "-m", "oryn_delivery.outbox_relay"]
+    profiles: ["workers"]
+  dashboard:
+    build: { context: ../../../apps/dashboard }
+    environment:
+      NEXT_PUBLIC_ORYN_EDGE_BASE_URL: ${ORYN_EDGE_BASE_URL}
+    ports: ["3000:3000"]
+  mock-slack:
+    image: wiremock/wiremock:3.9.1
+    profiles: ["development"]
+    ports: ["8089:8080"]

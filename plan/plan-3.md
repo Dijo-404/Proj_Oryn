@@ -4,7 +4,7 @@
 
 **Branch:** `feat/plan-3-trust-delivery-ui`
 
-**Base integration SHA:** `WRITE_SHA_HERE_BEFORE_STARTING`
+**Base integration SHA:** `feda24e4ece8f76d862c34769bff248f52047dff` (main; integration foundation unavailable)
 
 **Estimated effort:** 12–15 focused developer-days
 

@@ -1,0 +1,1 @@
+"""Pure provenance domain functions."""
