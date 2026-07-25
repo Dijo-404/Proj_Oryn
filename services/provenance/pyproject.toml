@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "oryn-provenance"
+version = "0.1.0"
+description = "Canonical provenance construction, signing, and verification for Oryn"
+requires-python = ">=3.12"
+dependencies = [
+  "cryptography>=43,<50",
+  "fastapi>=0.115,<1",
+  "pydantic-settings>=2.6,<3",
+  "rfc8785>=0.1.4,<1",
+  "uvicorn[standard]>=0.30,<1",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.27,<1", "pytest>=8.3,<9", "pytest-asyncio>=0.24,<1", "ruff>=0.8,<1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oryn_provenance"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
