@@ -31,3 +31,11 @@ The production generation path uses pinned Genblaze GMICloud connectors and
 private Backblaze B2 draft storage. Exact SDK/model versions, required secrets,
 Object Lock setup, and credential-gated proof commands are documented in
 [`docs/live-integrations.md`](docs/live-integrations.md).
+
+## Deploy on Railway
+
+The repository-root Railway service builds the public dashboard through the
+checked-in `railway.json` and root `Dockerfile`. The remaining APIs and workers
+are separate Railway services because Railway maps Compose services to
+individual containers. See
+[`docs/deployment-railway.md`](docs/deployment-railway.md) for the exact setup.
