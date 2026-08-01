@@ -36,8 +36,7 @@ def _build_adapter(entry: ProviderEntry, settings) -> ProviderAdapter:
     provider = entry.provider
     if provider == "fake":
         return FakeAdapter()
-    elif provider in ("gmicloud", "elevenlabs", "lmnt", "stability", "runway", "luma"):
-        # Genblaze and live adapters — stub until day-zero compat
+    elif provider == "gmicloud":
         from oryn_generation.providers.genblaze import GenblazeAdapter
 
         return GenblazeAdapter(
@@ -49,12 +48,5 @@ def _build_adapter(entry: ProviderEntry, settings) -> ProviderAdapter:
 
 
 def _get_api_key(provider: str, settings) -> str:
-    keys = {
-        "gmicloud": settings.gmicloud_api_key,
-        "elevenlabs": settings.elevenlabs_api_key,
-        "lmnt": settings.lmnt_api_key,
-        "stability": settings.stability_api_key,
-        "runway": settings.runway_api_key,
-        "luma": settings.luma_api_key,
-    }
+    keys = {"gmicloud": settings.gmicloud_api_key}
     return keys.get(provider, "")

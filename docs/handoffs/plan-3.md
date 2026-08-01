@@ -70,9 +70,13 @@ key fingerprint is SHA-256 of the raw 32-byte public key.
 The delivery processor validates every draft hash, writes/read-backs immutable
 package objects with the requested retention, and writes `_events/<publication_id>.json`
 only after all package objects pass. Existing keys are accepted only if their
-entire hash/content/retention tuple matches. Production B2 setup remains a
-manual operational gate: private Object-Lock-enabled published bucket, marker
-notification rule, and least-privilege application keys.
+entire hash/content/retention tuple matches. The production adapter writes
+per-object governance/compliance retention and verifies the hash, size,
+retention mode, and retain-until date after upload. Bucket creation, Object
+Lock enablement, and least-privilege application keys remain operational
+account gates. Marker notification rules have a read-only verifier and an
+explicit, idempotent configurator that preserves unrelated rules; Backblaze
+must enable the feature on the account first. See `docs/live-integrations.md`.
 
 ## Dashboard generated-client source
 
@@ -83,19 +87,19 @@ before integration; do not hand-edit it after that point.
 
 ## Commands and results
 
-Pending final verification. Node is not installed in the provided environment,
-so dashboard installation/typecheck/build cannot run here.
+Delivery's six tests and Provenance's two tests passed as part of a repository-wide
+run of 100 Python tests. Dashboard lint/typecheck passed, and the Delivery Docker
+image built with the production B2/Object Lock and notification modules importable.
 
 ## Known limitations and integration steps
 
 - The contract/platform foundation branch is absent, so RabbitMQ and SQLAlchemy
   adapters remain explicit integration boundaries rather than imports of a
   missing package.
-- Production B2, PostgreSQL, RabbitMQ, Slack, and Docker builds require the
-  shared stack and non-committed credentials; normal tests use fakes.
-- Add real B2 streaming adapters, platform inbox/outbox relay binding, OpenAPI
-  generation, dashboard Playwright flow, and manual B2/Slack gate during
-  integration.
+- Production B2, PostgreSQL, RabbitMQ, and Slack calls require the shared stack
+  and non-committed credentials; normal tests use fakes.
+- Complete platform inbox/outbox relay binding, OpenAPI generation, dashboard
+  Playwright flow, and the live B2/Slack runtime gate during integration.
 
 ## Contract proposals
 

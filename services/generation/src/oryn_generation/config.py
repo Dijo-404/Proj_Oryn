@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -58,12 +58,10 @@ class Settings(BaseSettings):
     )
 
     # --- Provider API keys (never logged or emitted) ---
-    gmicloud_api_key: str = Field("", alias="GMICLOUD_API_KEY")
-    elevenlabs_api_key: str = Field("", alias="ELEVENLABS_API_KEY")
-    lmnt_api_key: str = Field("", alias="LMNT_API_KEY")
-    stability_api_key: str = Field("", alias="STABILITY_API_KEY")
-    runway_api_key: str = Field("", alias="RUNWAY_API_KEY")
-    luma_api_key: str = Field("", alias="LUMA_API_KEY")
+    gmicloud_api_key: str = Field(
+        "",
+        validation_alias=AliasChoices("GMI_API_KEY", "GMICLOUD_API_KEY"),
+    )
 
     # --- Service identity ---
     oryn_env: str = Field("production", alias="ORYN_ENV")

@@ -1,18 +1,15 @@
 # providers.demo.yaml
 # Live provider chain for demo/production use.
-# IMPORTANT: Model IDs and package versions must be recorded in docs/handoffs/plan-2.md
-# after day-zero compatibility test. Leave blank until verified.
-#
-# Fallback order: primary provider first, optional fallbacks below.
+# Pinned against genblaze-core 0.3.8 and genblaze-gmicloud 0.3.5.
+# GMICloud remains the single live-provider account for the demo; deterministic
+# fakes are retained only as explicit development fallbacks.
 
 version: "demo-v1"
 
 chains:
   script:
-    # TODO: Populate after day-zero Genblaze compat test.
-    # Record exact package version, import paths, and API methods in handoff.
     - provider: gmicloud
-      model: FILL_IN_AFTER_COMPAT_TEST
+      model: deepseek-ai/DeepSeek-V3
       modality: script
       timeout_seconds: 60
       max_retries: 1
@@ -25,8 +22,8 @@ chains:
       optional: true  # fallback only
 
   image:
-    - provider: stability
-      model: FILL_IN_AFTER_COMPAT_TEST
+    - provider: gmicloud
+      model: seedream-5.0-lite
       modality: image
       timeout_seconds: 120
       max_retries: 1
@@ -39,18 +36,12 @@ chains:
       optional: true
 
   voice:
-    - provider: elevenlabs
-      model: FILL_IN_AFTER_COMPAT_TEST
+    - provider: gmicloud
+      model: elevenlabs-tts-v3
       modality: voice
       timeout_seconds: 60
       max_retries: 1
       optional: false
-    - provider: lmnt
-      model: FILL_IN_AFTER_COMPAT_TEST
-      modality: voice
-      timeout_seconds: 60
-      max_retries: 0
-      optional: true
     - provider: fake
       model: fake-voice-v1
       modality: voice
@@ -59,18 +50,24 @@ chains:
       optional: true
 
   score:
+    - provider: gmicloud
+      model: minimax-music-2.5
+      modality: score
+      timeout_seconds: 120
+      max_retries: 1
+      optional: false
     - provider: fake
       model: fake-score-v1
       modality: score
       timeout_seconds: 10
       max_retries: 0
-      optional: false
+      optional: true
 
   video:
-    # Video is disabled in MVP (ADR-005). enabled: false in policy means
-    # the video queue has 0 replicas. This chain is a placeholder only.
-    - provider: runway
-      model: FILL_IN_AFTER_COMPAT_TEST
+    # Video remains disabled in the MVP worker profile, but the configured
+    # model is real and can be enabled for a live extension demo.
+    - provider: gmicloud
+      model: seedance-2-0-260128
       modality: video
       timeout_seconds: 300
       max_retries: 0

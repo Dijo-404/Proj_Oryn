@@ -30,9 +30,7 @@ import yaml
 
 
 VALID_MODALITIES = frozenset({"script", "image", "voice", "score", "video"})
-VALID_PROVIDERS = frozenset(
-    {"fake", "gmicloud", "elevenlabs", "lmnt", "stability", "runway", "luma"}
-)
+VALID_PROVIDERS = frozenset({"fake", "gmicloud"})
 
 
 @dataclass(frozen=True)

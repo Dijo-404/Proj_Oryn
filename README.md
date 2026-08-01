@@ -24,3 +24,10 @@ The local stack uses fake media providers and filesystem draft storage. Open:
 
 Use `make ps`, `make logs`, and `make down` to inspect or stop the stack. Run
 the non-live test suite with `make test`.
+
+## Live Genblaze and B2 verification
+
+The production generation path uses pinned Genblaze GMICloud connectors and
+private Backblaze B2 draft storage. Exact SDK/model versions, required secrets,
+Object Lock setup, and credential-gated proof commands are documented in
+[`docs/live-integrations.md`](docs/live-integrations.md).

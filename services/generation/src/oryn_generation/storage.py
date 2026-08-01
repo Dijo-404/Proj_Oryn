@@ -15,12 +15,9 @@ Presigned URLs and credentials MUST NOT appear in events.
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
-from typing import Protocol, runtime_checkable
-
-import boto3
-import botocore.exceptions
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol, runtime_checkable
 
 
 @dataclass(frozen=True)
@@ -40,7 +37,9 @@ class StoredObject:
 
 @runtime_checkable
 class StorageBackend(Protocol):
-    def put_file(self, key: str, data: bytes, expected_sha256: str | None = None) -> StoredObject:
+    def put_file(
+        self, key: str, data: bytes, expected_sha256: str | None = None
+    ) -> StoredObject:
         """Upload data. If expected_sha256 given, verify integrity."""
         ...
 
@@ -76,7 +75,9 @@ class FilesystemStorage:
         parts = [p for p in key.replace("\\", "/").split("/") if p and p != ".."]
         return self._root.joinpath(*parts)
 
-    def put_file(self, key: str, data: bytes, expected_sha256: str | None = None) -> StoredObject:
+    def put_file(
+        self, key: str, data: bytes, expected_sha256: str | None = None
+    ) -> StoredObject:
         sha256 = _compute_sha256(data)
         if expected_sha256 and sha256 != expected_sha256.lower():
             raise IntegrityError(f"SHA-256 mismatch on upload: key={key}")
@@ -131,19 +132,38 @@ class B2Storage:
         app_key: str,
         region: str,
         endpoint_url: str | None = None,
+        *,
+        backend: Any | None = None,
     ) -> None:
         self._bucket = bucket
-        session = boto3.Session(
-            aws_access_key_id=key_id,
-            aws_secret_access_key=app_key,
-            region_name=region,
-        )
-        kwargs: dict = {"service_name": "s3"}
-        if endpoint_url:
-            kwargs["endpoint_url"] = endpoint_url
-        self._s3 = session.client(**kwargs)
+        if backend is not None:
+            self._backend = backend
+            return
+        if not bucket or not key_id or not app_key or not region:
+            raise ValueError("B2 storage requires bucket, key id, app key, and region")
+        from genblaze_s3 import S3StorageBackend
 
-    def put_file(self, key: str, data: bytes, expected_sha256: str | None = None) -> StoredObject:
+        if endpoint_url:
+            self._backend = S3StorageBackend(
+                bucket,
+                endpoint_url=endpoint_url,
+                region=region,
+                access_key_id=key_id,
+                secret_access_key=app_key,
+            )
+        else:
+            self._backend = S3StorageBackend.for_backblaze(
+                bucket,
+                region=region,
+                key_id=key_id,
+                app_key=app_key,
+                auto_lifecycle=False,
+                preflight=True,
+            )
+
+    def put_file(
+        self, key: str, data: bytes, expected_sha256: str | None = None
+    ) -> StoredObject:
         sha256 = _compute_sha256(data)
         if expected_sha256 and sha256 != expected_sha256.lower():
             raise IntegrityError(f"SHA-256 mismatch before upload: key={key}")
@@ -154,7 +174,9 @@ class B2Storage:
             if existing.sha256 == sha256:
                 # Same content — reuse
                 uri = f"b2://{self._bucket}/{key}"
-                return StoredObject(uri=uri, sha256=sha256, size_bytes=existing.size_bytes, key=key)
+                return StoredObject(
+                    uri=uri, sha256=sha256, size_bytes=existing.size_bytes, key=key
+                )
             else:
                 raise IntegrityError(
                     f"Existing object has different hash: key={key}. "
@@ -163,11 +185,10 @@ class B2Storage:
         except KeyError:
             pass  # object doesn't exist, proceed with upload
 
-        self._s3.put_object(
-            Bucket=self._bucket,
-            Key=key,
-            Body=data,
-            Metadata={"sha256": sha256},
+        self._backend.put(
+            key,
+            data,
+            metadata={"sha256": sha256},
         )
 
         # Verify upload
@@ -179,29 +200,21 @@ class B2Storage:
         return StoredObject(uri=uri, sha256=sha256, size_bytes=len(data), key=key)
 
     def get_file(self, key: str) -> bytes:
-        try:
-            resp = self._s3.get_object(Bucket=self._bucket, Key=key)
-            return resp["Body"].read()
-        except botocore.exceptions.ClientError as e:
-            if e.response["Error"]["Code"] in ("NoSuchKey", "404"):
-                raise KeyError(f"Object not found: {key}") from e
-            raise
+        if self._backend.head(key) is None:
+            raise KeyError(f"Object not found: {key}")
+        return self._backend.get(key)
 
     def head(self, key: str) -> ObjectMeta:
-        try:
-            resp = self._s3.head_object(Bucket=self._bucket, Key=key)
-            size = resp["ContentLength"]
-            sha256 = resp.get("Metadata", {}).get("sha256", "")
-            if not sha256:
-                # Recompute from download (fallback only; should not occur in normal operation)
-                data = self.get_file(key)
-                sha256 = _compute_sha256(data)
-                size = len(data)
-            return ObjectMeta(key=key, size_bytes=size, sha256=sha256)
-        except botocore.exceptions.ClientError as e:
-            if e.response["Error"]["Code"] in ("404", "NoSuchKey"):
-                raise KeyError(f"Object not found: {key}") from e
-            raise
+        metadata = self._backend.head(key)
+        if metadata is None:
+            raise KeyError(f"Object not found: {key}")
+        size = metadata.size
+        sha256 = metadata.metadata.get("sha256", "")
+        if not sha256:
+            data = self._backend.get(key)
+            sha256 = _compute_sha256(data)
+            size = len(data)
+        return ObjectMeta(key=key, size_bytes=size, sha256=sha256)
 
     def exists_with_hash(self, key: str, sha256: str) -> bool:
         try:
@@ -211,10 +224,8 @@ class B2Storage:
             return False
 
     def delete_temporary(self, key: str) -> None:
-        try:
-            self._s3.delete_object(Bucket=self._bucket, Key=key)
-        except botocore.exceptions.ClientError:
-            pass  # tolerate not-found
+        if self._backend.head(key) is not None:
+            self._backend.delete(key)
 
 
 # Helpers

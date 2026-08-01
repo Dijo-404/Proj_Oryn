@@ -49,7 +49,7 @@ services/
 │       ├── providers/
 │       │   ├── base.py        — ProviderAdapter protocol, ProviderResult
 │       │   ├── fake.py        — Deterministic fake for all modalities
-│       │   ├── genblaze.py    — Stub (NotImplementedError until day-zero compat)
+│       │   ├── genblaze.py    — Pinned GMICloud chat/media adapter
 │       │   └── registry.py    — Build chain from policy
 │       ├── workers/
 │       │   ├── script.py      — Script worker (P2-07)
@@ -138,19 +138,17 @@ Critical variables:
 
 ## Provider Policy and Pinned Packages
 
-**Current status:** `providers.fake.yaml` is the active policy (all modalities, fake adapter).
+`providers.fake.yaml` remains the credential-free local/CI policy.
+`providers.demo.yaml` is the live GMICloud policy and is backed by these exact
+SDK packages:
 
-`providers.demo.yaml` contains placeholder model IDs. **MUST NOT be activated until:**
-1. Genblaze/ElevenLabs/Stability SDK versions are pinned in `pyproject.toml`.
-2. Exact import paths, API methods, and result shapes are tested.
-3. Model IDs are confirmed working.
-4. This section is updated with exact versions.
+- `genblaze-core==0.3.8`
+- `genblaze-gmicloud==0.3.5`
+- `genblaze-s3==0.3.6`
 
-**TODO (day-zero compat):** Record here:
-- Genblaze package: `FILL_IN` (e.g. `gmicloud==X.Y.Z`)
-- ElevenLabs package: `FILL_IN`
-- LMNT package: `FILL_IN`
-- Stability AI package: `FILL_IN`
+The exact script, image, narration, score, and optional-video model IDs and the
+credential-gated compatibility commands are recorded in
+`docs/live-integrations.md`.
 
 ## Events Consumed
 
@@ -223,24 +221,22 @@ cd services/assembly && pip install -e ".[test]" && pytest tests/unit/ -v
 cd services/assembly && pytest tests/ffmpeg/ -v -m ffmpeg
 ```
 
-Results: **TBD** (run against PostgreSQL + RabbitMQ for integration tests).
+Results: **41 generation tests and 12 assembly tests passed**. The repository-wide
+`make test` run passed 100 Python tests plus dashboard lint/typecheck. PostgreSQL
+and RabbitMQ integration tests remain separately credential/infrastructure gated.
 
 ## Manual Live-Test Results
 
-Not run. Live tests require:
-- Real Genblaze/provider API keys
-- B2 bucket with credentials
-- Mark live tests: `pytest -m live`
-
-Record results here after running.
+The credential-gated verification commands and evidence format are documented
+in `docs/live-integrations.md`. They require a real `GMI_API_KEY` and B2
+credentials and are not executed in credential-free CI.
 
 ## Known Limitations
 
-1. **Genblaze adapters are stubs.** `providers/genblaze.py` raises `NotImplementedError`. Implement only after day-zero compat test.
+1. **Live credentials remain an operational gate.** Run and preserve the output of the live verification commands in `docs/live-integrations.md` before claiming live sponsor usage.
 2. **Video generation is disabled.** Video worker always returns `UNSUPPORTED_INPUT`. Activate after MVP is stable (ADR-005).
-3. **Platform package stubs.** `packages/contracts/` and `packages/platform_py/` are minimal stubs since Plan 1 has not been implemented. The outbox relay and RabbitMQ consumer are partially wired — integration tests require real RabbitMQ.
-4. **Audio-only changelog.** Not yet implemented (noted as optional in the plan).
-5. **Development cache.** Cache adapter is stubbed out; `cache_entries` table exists but lookup/store logic is not connected to workers. Implement as P2-09 follow-up.
+3. **Audio-only changelog.** Not yet implemented (noted as optional in the plan).
+4. **Development cache.** Cache adapter is stubbed out; `cache_entries` table exists but lookup/store logic is not connected to workers. Implement as P2-09 follow-up.
 
 ## Contract Proposals
 

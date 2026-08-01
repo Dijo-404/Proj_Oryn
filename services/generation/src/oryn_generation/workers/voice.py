@@ -174,9 +174,8 @@ def _validate_audio(data: bytes, max_bytes: int) -> tuple[str, str, int]:
             if rate not in ALLOWED_SAMPLE_RATES:
                 raise ValueError(f"Sample rate {rate} not in allowed set")
             return "wav", "audio/wav", int(duration_s * 1000)
-    except Exception as e:
-        if "WAV" not in str(e) and "wave" not in str(e).lower():
-            raise
+    except wave.Error:
+        pass
 
     # Try MP3 via soundfile
     try:

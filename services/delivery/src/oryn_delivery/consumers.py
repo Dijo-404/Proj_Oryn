@@ -5,15 +5,18 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
-from .storage.draft import DraftStorage
-from .storage.published import PublishedStorage
+from .config import Settings
+from .storage.draft import B2DraftStorage, DraftStorage
+from .storage.published import B2PublishedStorage, PublishedStorage
 from .storage.retention import require_retention
 
 
 class PublicationProcessor:
     """Idempotent publication ordering with a database repository boundary."""
 
-    def __init__(self, draft: DraftStorage, published: PublishedStorage, bucket_name: str) -> None:
+    def __init__(
+        self, draft: DraftStorage, published: PublishedStorage, bucket_name: str
+    ) -> None:
         self.draft, self.published, self.bucket_name = draft, published, bucket_name
         self._events: dict[str, dict[str, Any]] = {}
 
@@ -25,7 +28,11 @@ class PublicationProcessor:
         )
         prefix = f"projects/{command['project_id']}/releases/{command['tag_name']}/{command['publication_id']}"
         # The signed-manifest verification is intentionally an injected contract boundary in production.
-        package = [command["signed_manifest"], command["detached_signature"], *command["artifacts"]]
+        package = [
+            command["signed_manifest"],
+            command["detached_signature"],
+            *command["artifacts"],
+        ]
         uploaded: list[dict[str, Any]] = []
         for artifact in package:
             content = self.draft.get(artifact["uri"])
@@ -80,8 +87,31 @@ class PublicationProcessor:
                 "uri": f"b2://{self.bucket_name}/{marker_key}",
                 "sha256": marker_head.sha256,
             },
-            "retention": {"mode": mode, "retain_until": retain_until.isoformat(), "verified": True},
+            "retention": {
+                "mode": mode,
+                "retain_until": retain_until.isoformat(),
+                "verified": True,
+            },
             "completed_at": datetime.now(timezone.utc).isoformat(),
         }
         self._events[command["idempotency_key"]] = result
         return result
+
+
+def build_b2_publication_processor(settings: Settings) -> PublicationProcessor:
+    """Construct and preflight the production B2 publication boundary."""
+    draft = B2DraftStorage(
+        key_id=settings.b2_key_id,
+        app_key=settings.b2_app_key,
+        region=settings.b2_region,
+        endpoint_url=settings.b2_endpoint_url or None,
+    )
+    published = B2PublishedStorage(
+        bucket=settings.published_bucket,
+        key_id=settings.b2_key_id,
+        app_key=settings.b2_app_key,
+        region=settings.b2_region,
+        endpoint_url=settings.b2_endpoint_url or None,
+    )
+    published.verify_bucket_object_lock()
+    return PublicationProcessor(draft, published, settings.published_bucket)
